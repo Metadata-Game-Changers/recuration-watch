@@ -2042,20 +2042,47 @@ function drawPrepRadar(type){
     + r.svg
     + (r.drawn.length === 1 ? `<div style="font-size:.68rem;color:var(--muted);text-align:center">Only ${r.drawn[0]}-era data exists for this content type.</div>` : '');
 }
+// Word-wrap a composite-image title to maxW px (long member names — e.g. a journal that
+// is its own Crossref member — otherwise run off the right edge of the copied PNG).
+// Measured with the page's canvas text metrics in the same font the SVG asks for.
+function wrapSvgText(text, maxW, font){
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.font = font;
+  const lines = [];
+  let line = '';
+  for (const word of String(text).split(/\s+/).filter(Boolean)){
+    const next = line ? line + ' ' + word : word;
+    if (line && ctx.measureText(next).width > maxW){ lines.push(line); line = word; }
+    else line = next;
+  }
+  if (line) lines.push(line);
+  return lines.length ? lines : [''];
+}
+// The title block of a composite image: wrapped lines as tspans + the extra height
+// (beyond a single line) that everything below has to move down by.
+function prepTitleSvg(W, padX){
+  const lineH = 17;
+  const lines = wrapSvgText($('prep-title').textContent, W - padX * 2, '600 14px Inter, Helvetica, sans-serif');
+  const svg = `<text x="${padX}" y="20" font-size="14" font-weight="600" fill="#673289">`
+    + lines.map((l, i) => `<tspan x="${padX}" dy="${i ? lineH : 0}">${escHtml(l)}</tspan>`).join('') + '</text>';
+  return { svg, extra: (lines.length - 1) * lineH };
+}
 // Copy the whole strip as one PNG: a composite SVG (title, legend, one cell per type,
 // counts) rasterized to a canvas — the Metadata Completeness "Copy strip" pattern.
 function prepStripCompositeSvg(){
   const counts = prepState.counts || {};
   const ct = prepState.coverageType;
   const av = (era, t) => { const a = prepAvg(ct[era] && ct[era][t]); return a == null ? '—' : (a * 100).toFixed(0) + '%'; };
-  const cellW = 150, gap = 18, padX = 20, titleH = 40, labelH = 27, countH = 18;
+  const cellW = 150, gap = 18, padX = 20, labelH = 27, countH = 18;
   const types = prepState.radarTypes.filter(t => prepRadarSvg(t, cellW, false));
   const W = Math.max(560, padX * 2 + types.length * cellW + (types.length - 1) * gap);
+  const title = prepTitleSvg(W, padX);
+  const titleH = 40 + title.extra;
   const H = titleH + labelH + cellW + countH + 12;
   const stamp = new Date().toISOString().slice(0, 10);
   let s = `<rect width="${W}" height="${H}" fill="#ffffff"/>`;
-  s += `<text x="${padX}" y="20" font-size="14" font-weight="600" fill="#673289">${escHtml($('prep-title').textContent)}</text>`;
-  s += `<text x="${padX}" y="34" font-size="10" fill="#6b7280">Participation Report by content type · `
+  s += title.svg;
+  s += `<text x="${padX}" y="${34 + title.extra}" font-size="10" fill="#6b7280">Participation Report by content type · `
      + `<tspan fill="#673289" font-weight="600">current</tspan> vs <tspan fill="#9aa0ab" font-weight="600">backfile (dashed)</tspan> · avg = mean of 14 checks · ${stamp}</text>`;
   types.forEach((t, i) => {
     const x = padX + i * (cellW + gap);
@@ -2101,16 +2128,18 @@ function prepPlotCompositeSvg(type){
   const r = prepRadarSvg(type, 380, true);
   if (!r) return null;
   const counts = prepState.counts || {};
-  const padX = 20, titleH = 42, radarW = 380, footH = 20;
+  const padX = 20, radarW = 380, footH = 20;
   const W = Math.max(560, radarW + padX * 2);
+  const title = prepTitleSvg(W, padX);
+  const titleH = 42 + title.extra;
   const radarH = Math.round(radarW * 0.87);
   const H = titleH + radarH + footH;
   const stamp = new Date().toISOString().slice(0, 10);
   const cn = (counts.current || {})[type], bn = (counts.backfile || {})[type];
   let s = `<rect width="${W}" height="${H}" fill="#ffffff"/>`;
-  s += `<text x="${padX}" y="20" font-size="14" font-weight="600" fill="#673289">${escHtml($('prep-title').textContent)}</text>`;
+  s += title.svg;
   const av = prepAvgLabel(type);   // "current 71% · backfile 8%"
-  s += `<text x="${padX}" y="34" font-size="10" fill="#6b7280">${escHtml(type)} — average ${escHtml(av)} · `
+  s += `<text x="${padX}" y="${34 + title.extra}" font-size="10" fill="#6b7280">${escHtml(type)} — average ${escHtml(av)} · `
      + `<tspan fill="#673289" font-weight="600">current</tspan> vs <tspan fill="#9aa0ab" font-weight="600">backfile (dashed)</tspan> · ${stamp}</text>`;
   s += r.svg.replace('<svg ', `<svg x="${(W - radarW) / 2}" y="${titleH}" `);
   s += `<text x="${W / 2}" y="${H - 6}" text-anchor="middle" font-size="8.5" fill="#6b7280">`
