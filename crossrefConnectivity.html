@@ -2300,12 +2300,18 @@ async function runSingleDoi(doi){
    electronic one — so a works query on the journal's other ISSN can come back empty. Rather than
    silently switching ISSNs, explain and offer the sibling ISSN(s), with their counts for this
    selection, as links that rerun the search. */
+function issnCheckDigit(issn){   // ISSN check digit: weights 8..2 over the first seven digits, mod 11 (X = 10)
+  const d = issn.replace('-', '').slice(0, 7).split('').map(Number);
+  const r = (11 - d.reduce((sum, x, i) => sum + x * (8 - i), 0) % 11) % 11;
+  return r === 10 ? 'X' : String(r);
+}
 async function reportNoWorks(target, typeId, era, query){
   const plain = 'No works returned for that selection.';
   if (target.kind !== 'journal'){ setStatus(plain, true); return; }
-  let title = '', given = null, siblings = [];
+  let title = '', given = null, siblings = [], known = true;
   try {
     const res = await crFetch(`${API_BASE}/journals/${encodeURIComponent(target.id)}`);
+    if (res.status === 404) known = false;   // Crossref has no journal under this ISSN
     if (res.ok){
       const m = (await res.json()).message || {};
       title = m.title || '';
@@ -2315,6 +2321,13 @@ async function reportNoWorks(target, typeId, era, query){
       siblings = types.filter(t => t.issn !== target.id);
     }
   } catch { /* fall through to the plain message */ }
+  if (!known){
+    const digit = issnCheckDigit(target.id);
+    setStatusHtml(`Crossref has no journal with ISSN <b>${escHtml(target.id)}</b>` +
+      (digit === target.id.slice(-1) ? '' : ` — its check digit does not match (a valid ISSN with these first seven digits would end in ${digit})`) +
+      '. Check the ISSN, or search for the journal by title above.', true);
+    return;
+  }
   if (!siblings.length){ setStatus(plain, true); return; }
   const scope = [typeId ? 'type:' + typeId : '', eraFilter(era)].filter(Boolean);
   const counts = await Promise.all(siblings.map(async t => {
