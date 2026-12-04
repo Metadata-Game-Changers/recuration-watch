@@ -94,6 +94,18 @@ self-contained HTML file with inline CSS + vanilla JS — no framework, no bundl
   across all targets, ranked best-at-bottom), plus `--all-institutions` / `--all-connectors`
   loops. Bars are the distinct-entity distribution as a percent; `--era` selects when the CSV
   holds several.
+- `batchCrossrefCompleteness.py` — batch companion to `crossrefCompleteness.html` (stdlib +
+  a local `jq` binary). For a list of journals (ISSN) / members / RORs (`--issn`/`--member`/
+  `--ror`/`--file`) it samples works exactly as the page does, ports `crToRecord` to Python,
+  and scores the page's reduced catalog with the jq queries **verbatim** (same `countExpr`
+  dedup + combined program as `scoreAllSpirals`). The catalog is **read from
+  `crossrefCompleteness.html`'s `spirals-data` block** at run time, so there is no second copy
+  to sync. One summary CSV (row per target × type × era: FAIR Total + every use-case average),
+  `--concepts` for a per-concept CSV (the radar values), `--reports DIR` for per-target JSON in
+  the page's `useCaseReport` format. Resumable like the other batch scripts. Verified to match
+  the page concept-for-concept on a fully-fetched target (`ror:03yrm5c26`); keep the Python
+  `cr_to_record` in step with the page's JS (a node diff of the two on the same raw works is a
+  quick check). Polite pool via `CROSSREF_MAILTO` / `--mailto` (not hardcoded).
 - `tips.html` / `tips.es.html` — **generated** collections of every tool's while-you-wait
   tips (English / Spanish). Never edit by hand: edit the tips array in the tool page (and
   its Spanish text in `tipsTranslations.es.json`, keyed by tool file + English label), then
