@@ -57,6 +57,7 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime
@@ -91,17 +92,30 @@ class Crossref:
             u += ('&' if '?' in u else '?') + f'mailto={urllib.parse.quote(self.mailto)}'
         return u
 
-    def get(self, path_and_query, retries=3, backoff=3):
+    def get(self, path_and_query, retries=7, backoff=3):
+        """Retries with exponential backoff (3, 6, 12 … s, capped at 90 s). A 429 honors the
+        server's Retry-After when present — the anonymous pool rate-limits by IP, so parallel
+        runs or a busy network hit it; set CROSSREF_MAILTO to move to the polite pool."""
         url = self.url(path_and_query)
         for attempt in range(retries):
+            wait = min(backoff * 2 ** attempt, 90)
             try:
                 req = urllib.request.Request(url, headers={'User-Agent': self.ua})
                 with urllib.request.urlopen(req, timeout=120) as r:
                     return json.load(r)
+            except urllib.error.HTTPError as e:
+                if e.code == 429:
+                    ra = e.headers.get('Retry-After') if e.headers else None
+                    if ra and str(ra).isdigit():
+                        wait = max(wait, min(int(ra), 120))
+                elif 400 <= e.code < 500 and e.code not in (408,):
+                    raise RuntimeError(f'Crossref returned {e.code} for {url}')   # not transient
+                err = e
             except Exception as e:
-                if attempt == retries - 1:
-                    raise RuntimeError(f'Crossref request failed after {retries} tries: {url} ({e})')
-                time.sleep(backoff * (attempt + 1))
+                err = e
+            if attempt == retries - 1:
+                raise RuntimeError(f'Crossref request failed after {retries} tries: {url} ({err})')
+            time.sleep(wait)
 
 
 # ─────────────────────────── targets (as parseTarget on the page) ───────────────────────────
