@@ -204,7 +204,7 @@
         <button class="dl-btn" id="res-csv" type="button" title="Download the results as CSV in the RORRetriever.py column layout">⬇ Results (CSV)</button>
       </div>
     </div>
-    <p class="res-intro">Rows are colored by outcome: green = a ROR was <b>chosen</b> by the matching algorithm, amber = a <b>best-score</b> match accepted without being chosen (only with the option above), red = <b>no match</b>. Affiliations the matcher can&rsquo;t place are automatically retried with ror.org&rsquo;s keyword search (the website&rsquo;s more forgiving query); its top hit appears in amber with <b>QUERY</b> in the Match column — verify those by eye. Click an affiliation or its result count to see every candidate the API returned. The <b>Valid</b> checkboxes are for curation: chosen (green) matches start ticked — review the amber and query rows, tick the ones you verify, and the CSV&rsquo;s <code style="font-family:'IBM Plex Mono',monospace;font-size:.9em">valid</code> column records your True/False decisions. The CSV download matches the <code style="font-family:'IBM Plex Mono',monospace;font-size:.9em">RORRetriever.py</code> output columns.</p>
+    <p class="res-intro">Rows are colored by outcome: green = a ROR was <b>chosen</b> by the matching algorithm, amber = a <b>best-score</b> match accepted without being chosen (only with the option above), red = <b>no match</b>. Affiliations the matcher can&rsquo;t place are automatically retried with ror.org&rsquo;s keyword search (the website&rsquo;s more forgiving query); its top hit appears in amber with <b>QUERY</b> in the Match column — verify those by eye. Click an affiliation or its result count to see every candidate the affiliation API returned (the Results column always counts that list, even on QUERY rows &mdash; hover it for the keyword search&rsquo;s own total). The <b>Valid</b> checkboxes are for curation: chosen (green) matches start ticked — review the amber and query rows, tick the ones you verify, and the CSV&rsquo;s <code style="font-family:'IBM Plex Mono',monospace;font-size:.9em">valid</code> column records your True/False decisions. The CSV download matches the <code style="font-family:'IBM Plex Mono',monospace;font-size:.9em">RORRetriever.py</code> output columns.</p>
     <div class="res-summary" id="res-summary"></div>
     <div style="overflow-x:auto">
     <table class="cd-table"><thead><tr>
@@ -302,15 +302,18 @@ async function matchAffiliation(affiliation, opts){
 
 /* Fallback for affiliations the matcher can't place: ror.org's keyword search (the same
    ?query= the website's search box uses — more forgiving, e.g. when the registered name
-   carries a "(Country)" suffix). Its top hit is reported with matching type QUERY. */
-async function queryFallback(affiliation){
+   carries a "(Country)" suffix). Its top hit is reported with matching type QUERY.
+   numberOfResults stays the affiliation API's candidate count (what the Results link opens);
+   the keyword search's own total — every organization matching any word — goes in
+   queryResults and is shown only in the hover text. */
+async function queryFallback(affiliation, numberOfResults){
   const json = await fetchJson(`${ROR_API}?query=${encodeURIComponent(affiliation)}`);
   const org = (json.items || [])[0];   // items are organizations, ranked — take the top hit
   if (!org) return null;
   const d = rorDisplay(org);
   return { affiliation, searchString: affiliation, ror: org.id, orgName: d.value || '', orgLang: d.lang || '',
     country: orgCountry(org), chosen: false, score: '', match: 'QUERY',
-    numberOfResults: json.number_of_results, found: true, valid: false };
+    numberOfResults, queryResults: json.number_of_results || 0, found: true, valid: false };
 }
 
 const TIPS = [
@@ -352,6 +355,12 @@ let candidates = new Map(); // affiliation -> raw API items (for the drill-down)
 let stopRequested = false;
 
 function rowCls(r){ return !r.found ? 'row-none' : (r.chosen === true ? 'row-found' : 'row-best'); }
+/* Results is always the affiliation API's candidate count — the list the link opens. On a
+   QUERY row the hover text adds the keyword search's total, which counts something else. */
+function resultsTitle(r){
+  const base = `${r.numberOfResults} candidate${r.numberOfResults===1?'':'s'} returned by the ROR affiliation API` + (r.numberOfResults ? ' — click to see them' : '');
+  return r.match === 'QUERY' ? `${base}. The ROR keyword search matched ${Number(r.queryResults).toLocaleString()} organization${r.queryResults===1?'':'s'}; its top hit is shown.` : base;
+}
 function renderRow(r){
   const ri = results.length - 1;
   const cand = candidates.get(r.affiliation) || [];
@@ -361,7 +370,7 @@ function renderRow(r){
     + `<td class="val">${escHtml(r.orgName || '—')}</td><td class="val">${escHtml(r.country || '—')}</td>`
     + `<td class="num">${r.score === '' ? '—' : Number(r.score).toFixed(2)}</td>`
     + `<td>${escHtml(r.match)}</td>`
-    + `<td class="num">${cand.length ? `<a class="dup-doc-link" data-aff="${escAttr(r.affiliation)}" title="Show every candidate the ROR API returned">${r.numberOfResults}</a>` : r.numberOfResults}</td>`
+    + `<td class="num">${cand.length ? `<a class="dup-doc-link" data-aff="${escAttr(r.affiliation)}" title="${escAttr(resultsTitle(r))}">${r.numberOfResults}</a>` : `<span title="${escAttr(resultsTitle(r))}">${r.numberOfResults}</span>`}</td>`
     + `<td class="chk">${r.ror ? `<input type="checkbox" class="valid-chk" data-i="${ri}"${r.valid ? ' checked' : ''} title="Mark this identifier as verified">` : ''}</td></tr>`;
 }
 function renderSummary(done, total){
@@ -393,7 +402,7 @@ async function run(){
       const m = await matchAffiliation(affiliation, opts);
       candidates.set(affiliation, m.items); rows = m.rows;
       if (rows.length === 1 && (rows[0].match === 'No Match' || rows[0].match === 'No Result')){
-        const q = await queryFallback(affiliation).catch(() => null);
+        const q = await queryFallback(affiliation, m.items.length).catch(() => null);
         if (q) rows = [q];
       }
     } catch (e){
