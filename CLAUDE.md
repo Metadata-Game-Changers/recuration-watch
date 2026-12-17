@@ -150,6 +150,13 @@ Example repository to test with: client ID `sjyq.oozvia` (Metadata Game Changers
   own total, Extras shows none.
 - DataCite API: send `&affiliation=true&publisher=true` (without them, publisher/affiliation
   concepts silently under-count). Optional `&resource-type-id=` and `&query=` filters.
+- **Metadata view** (`?view=original|enriched|compare`, hero "Metadata" select): *Enriched* adds
+  `&enriched=true` to the sample fetch (DataCite applies its metadata enrichments on the fly; the
+  deposited record is unchanged, applied ids sit under `relationships.enrichments`). *Compare*
+  fetches the sample as usual, then the enriched view of the SAME DOIs — `ids=` rejects
+  `enriched=true` (HTTP 400), so batches of 100 go as `query=id:("a" OR "b" …)&enriched=true` —
+  scores both, and shows original → enriched + gain everywhere (chips, table, dashed radar
+  polygon, reports). Reports carry `metadataView`; the CSV summary writes two rows in Compare.
   Random sampling fires multiple draws and dedups by DOI id; it falls back to deterministic
   most-recent fetch when the matching total ≤ Max.
 - Reports: JSON (mirrors `FAIR_spirals.json` structure + run stats) and self-contained HTML

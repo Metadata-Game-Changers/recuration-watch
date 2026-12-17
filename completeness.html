@@ -156,6 +156,18 @@
   .sp-chip .pct{font-size:1.25rem;font-weight:700;line-height:1}
   .sp-chip .nm{font-size:.72rem;color:var(--muted)}
   .sp-chip .ct{font-size:.66rem;color:var(--muted)}
+  /* metadata view: Original / Enriched / Compare (DataCite enriched=true) */
+  .total-enr{display:block;font-size:.8rem;font-weight:600;color:#8a5a00;margin-top:.3rem;font-style:normal;white-space:nowrap}
+  .sp-chip .pct .enr{font-size:.78rem;font-weight:600;color:#8a5a00;margin-left:.3rem;white-space:nowrap}
+  .gg-pct .enr{font-size:.75rem;font-weight:600;color:#8a5a00;margin-left:.3rem}
+  .bar>i.gain{background:#d4910b;border-radius:0 4px 4px 0}
+  td.gain{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:#1f6d47;font-weight:600;font-size:.78rem}
+  td.gain.none{color:var(--muted);font-weight:400}
+  td.gain.neg{color:#b4322f}
+  th.enr,td.enr{color:#8a5a00}
+  .legend .sw{display:inline-block;width:16px;height:0;border-top:2px solid var(--muted);vertical-align:middle;margin:0 .3rem 0 .7rem}
+  .legend .sw.dash{border-top-style:dashed}
+  .view-badge{display:inline-block;font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#8a5a00;background:#fbf0d8;border:1px solid #d4910b;border-radius:4px;padding:.15rem .5rem;white-space:nowrap;align-self:center}
   .total-note{font-size:.72rem;color:var(--muted);margin-top:.75rem}
   .total-actions{margin-top:.85rem}
   .dl-btn{appearance:none;border:1px solid var(--accent);background:#fff;color:var(--accent-dk);font:inherit;font-size:.75rem;font-weight:600;padding:.42rem .85rem;border-radius:6px;cursor:pointer}
@@ -309,9 +321,17 @@
           <input class="hero-num" id="cap" type="number" value="200" min="1" max="10000" />
           </span>
           <label class="hero-chk"><input type="checkbox" id="random" checked /> Random sample</label>
+          <span class="hero-field" title="Original: the metadata as deposited. Enriched: the same records with DataCite's metadata enrichments applied (enriched=true). Compare: score both on the same DOIs and show the gain.">
+          <span class="hero-secondary-label">Metadata</span>
+          <select class="hero-select" id="metadata-view" style="flex:0 0 auto;min-width:0">
+            <option value="original">Original</option>
+            <option value="enriched">Enriched</option>
+            <option value="compare">Compare</option>
+          </select>
+          </span>
         </span>
       </div>
-      <div class="hero-help"><a href="https://support.datacite.org/docs/queries" target="_blank" rel="noopener" title="How to write DataCite query expressions">Using DataCite Queries ↗</a></div>
+      <div class="hero-help"><a href="https://support.datacite.org/docs/metadata-enrichments" target="_blank" rel="noopener" title="DataCite's metadata enrichments: what the Enriched and Compare views apply">About enriched metadata ↗</a> &nbsp;·&nbsp; <a href="https://support.datacite.org/docs/queries" target="_blank" rel="noopener" title="How to write DataCite query expressions">Using DataCite Queries ↗</a></div>
     </div>
   </div>
 </div>
@@ -320,11 +340,13 @@
   <div class="sel-inner">
     <span class="sel-repo" id="sel-repo">—</span>
     <span class="sel-shared" id="sel-shared" style="display:none" title="Another tool retrieved these records; both tools are measuring exactly the same sample">—</span>
+    <span class="view-badge" id="sel-view-badge" style="display:none" title="Scores reflect DataCite's enriched view of the records (enriched=true); the deposited metadata is unchanged">—</span>
     <div class="sel-stats">
       <span class="sel-stat"><b id="sel-records">—</b> <span id="sel-records-label">records analyzed</span></span>
       <span class="sel-stat" id="sel-mode">—</span>
       <span class="sel-stat" id="sel-total"></span>
       <span class="sel-stat" id="sel-filter" style="display:none"></span>
+      <span class="sel-stat" id="sel-view" style="display:none"></span>
     </div>
   </div>
 </div>
@@ -345,7 +367,7 @@
     </div>
     <h2 id="total-title">FAIR completeness — four use cases</h2>
     <div class="total-wrap" id="total-wrap">
-      <div class="total-big" id="total-big"><b id="total-pct">—</b><span id="total-label">FAIR Total</span></div>
+      <div class="total-big" id="total-big"><b id="total-pct">—</b><span id="total-label">FAIR Total</span><i class="total-enr" id="total-enr" style="display:none"></i></div>
       <div class="total-breakdown" id="total-breakdown"></div>
     </div>
     <div class="total-note" id="total-note"></div>
@@ -382,7 +404,7 @@
       <h2>Concept completeness</h2>
       <div class="summary" id="summary"></div>
       <table>
-        <thead><tr><th>Concept</th><th class="num">Record %</th><th>Completeness</th></tr></thead>
+        <thead id="rows-head"><tr><th>Concept</th><th class="num">Record %</th><th>Completeness</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
       <div class="tbl-hint">Tip: click a concept to see its values and how often each occurs.</div>
@@ -390,6 +412,7 @@
   </div>
 
   <div class="note">
+    <b>Metadata view:</b> <i>Original</i> scores the metadata as deposited. <i>Enriched</i> asks DataCite for the same records with its <a href="https://support.datacite.org/docs/metadata-enrichments" target="_blank" rel="noopener">metadata enrichments</a> applied (<code>enriched=true</code> — e.g. ROR identifiers added to affiliations and funders, more specific resource types) — the deposited records are not changed. <i>Compare</i> fetches both views of the same DOIs and shows each concept's original score, its enriched score, and the gain. Enrichments are a DataCite feature still in development, so the enriched scores may change over time.<br>
     <b>About:</b> This tool measures DataCite metadata completeness for a repository using the Metadata Game Changers FAIR use cases — Text, Identifiers, Connections, and Contacts. Each concept's score is the share of records that contain it; the Total index is the concept-weighted average across these four use cases. Five additional use cases — <b>DataCite Relations</b> (41 relation types), <b>DataCite Contributors</b> (20 contributor types), and <b>Project Team Members</b>, <b>Project Items</b>, and <b>Project Relations</b> — are also scored and viewable, but they are reported separately and do not contribute to the Total index. All scoring runs in your browser against live DataCite data — nothing is uploaded or stored.<br>
     <b>Troubleshooting:</b> if the scoring engine can't load from a CDN, download <code>jq.asm.bundle.js</code> from <code>https://unpkg.com/jq-web@0.5.1/jq.asm.bundle.js</code>, place it beside this file, and point the loader's first source at <code>./jq.asm.bundle.js</code>.
   </div>
@@ -493,7 +516,7 @@ function countExpr(query){
 }
 
 /* ---------- DataCite fetch (mirrors loadRepository) ---------- */
-async function fetchRepo(clientId, cap, random, resourceTypeId, query){
+async function fetchRepo(clientId, cap, random, resourceTypeId, query, enriched){
   const records = [];
   const seen = new Set();                         // dedup by DOI id across requests
   const pageSize = Math.min(1000, cap);           // DataCite max page[size] is 1000
@@ -502,7 +525,8 @@ async function fetchRepo(clientId, cap, random, resourceTypeId, query){
   setProgressIndeterminate();
   // optional data-selection filters (mirrors Re-Curation Watch): resource-type-id dropdown + free query string
   const filter = (resourceTypeId ? `&resource-type-id=${encodeURIComponent(resourceTypeId)}` : '')
-               + (query ? `&query=${encodeURIComponent(query)}` : '');
+               + (query ? `&query=${encodeURIComponent(query)}` : '')
+               + (enriched ? '&enriched=true' : '');   // DataCite's enriched view of each record (the deposited metadata is unchanged)
   // Random sampling only helps when the matching set is larger than the cap. If it fits within
   // the cap we'd retrieve everything anyway, so peek at the matching total and fall back to a
   // deterministic (most-recent) fetch — avoids a misleading "random sample" of the whole set.
@@ -568,6 +592,80 @@ function showApiUrl(url, requests, random){
     ? ` · ${requests} random draws, deduplicated by DOI`
     : (requests > 1 ? ` · ${requests} pages` : '');
   el.innerHTML = `<b>API call:</b> ${url}${extra}`;
+}
+
+/* ---------- metadata view: original / enriched / compare ---------- */
+// DataCite can apply its metadata enrichments (ROR ids on affiliations and funders, more specific
+// resource types, …) to records on the fly with enriched=true; the deposited record is not changed
+// and enriched records list the applied enrichment ids under relationships.enrichments.
+// https://support.datacite.org/docs/metadata-enrichments
+const VIEW_LABEL = { original: 'original metadata', enriched: 'enriched metadata', compare: 'original vs enriched' };
+function currentView(){ const v = $('metadata-view').value; return VIEW_LABEL[v] ? v : 'original'; }
+// records for which DataCite reports at least one applied enrichment
+const countEnriched = recs => recs.reduce((n, r) => n + ((r.relationships && r.relationships.enrichments && Array.isArray(r.relationships.enrichments.data) && r.relationships.enrichments.data.length) ? 1 : 0), 0);
+// An enrichment record is not always APPLIED: DataCite skips it when the depositor changed the
+// targeted field after the enrichment was made (or the result would be invalid), yet the record
+// still lists it under relationships.enrichments. So in Compare we also count the records whose
+// enriched attributes really differ from the original — key order and the API's contentUrl
+// null-vs-[] quirk ignored.
+function canonAttrs(x){
+  if (Array.isArray(x)) return x.map(canonAttrs);
+  if (x && typeof x === 'object'){ const o = {}; for (const k of Object.keys(x).sort()){ if (k !== 'contentUrl') o[k] = canonAttrs(x[k]); } return o; }
+  return x;
+}
+function countChanged(records, enrichedRecords){
+  let n = 0;
+  for (let i = 0; i < records.length; i++){
+    const a = records[i], b = enrichedRecords[i];
+    if (a !== b && JSON.stringify(canonAttrs(a.attributes)) !== JSON.stringify(canonAttrs(b.attributes))) n++;
+  }
+  return n;
+}
+// Fetch the ENRICHED view of exactly these DOIs. `ids=` rejects enriched=true (DataCite answers 400),
+// but a query on the id field accepts it, so each batch of 100 DOIs goes as
+// query=id:("a" OR "b" …)&enriched=true. Returns a Map id → enriched record; a DOI the API did not
+// return is simply absent and the caller falls back to its original record.
+async function fetchEnrichedForIds(ids, onProgress){
+  const out = new Map();
+  const CHUNK = 100;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  for (let i = 0; i < ids.length; i += CHUNK){
+    const chunk = ids.slice(i, i + CHUNK);
+    const q = 'id:(' + chunk.map(d => '"' + String(d).replace(/[\\"]/g, '\\$&') + '"').join(' OR ') + ')';
+    const url = `${API_BASE}/dois?query=${encodeURIComponent(q)}&page[size]=${chunk.length}&enriched=true&affiliation=true&publisher=true&disable-facets=true`;
+    let json = null;
+    for (let attempt = 0; attempt < 3 && !json; attempt++){
+      try {
+        const res = await fetch(url);
+        if (res.ok){ json = await res.json(); break; }
+        if (attempt === 2) throw new Error(`DataCite returned ${res.status} while fetching the enriched view`);
+      } catch (e){ if (attempt === 2) throw (e instanceof Error ? e : new Error('Failed to fetch the enriched view.')); }
+      await wait(800 * (attempt + 1));   // transient 429/5xx — back off and retry
+    }
+    for (const r of (json && json.data) || []) out.set(r.id, r);
+    if (onProgress) onProgress(Math.min((i + chunk.length) / ids.length, 1));
+    await wait(0);
+  }
+  return out;
+}
+// Align the enriched view to the original sample record for record, so both views score the same
+// set. A DOI the enriched fetch did not return keeps its original record (counted in `missing`).
+function alignEnriched(records, enrichedMap){
+  let missing = 0;
+  const aligned = records.map(r => { const e = enrichedMap.get(r.id); if (e) return e; missing++; return r; });
+  return { aligned, missing };
+}
+// Resolve a view for a sample of ORIGINAL records (fetched here or handed over by another tool):
+// fetch the enriched view of the same DOIs when the view needs it.
+async function resolveView(view, records){
+  if (view === 'original' || !records.length) return { records, enrichedRecords: null, enrichedMissing: 0 };
+  setStatus(`Fetching the enriched view of the same ${records.length.toLocaleString()} record${records.length===1?'':'s'}…`);
+  setProgress(0);
+  const map = await fetchEnrichedForIds(records.map(r => r.id), frac => setProgress(frac));
+  const { aligned, missing } = alignEnriched(records, map);
+  return view === 'enriched'
+    ? { records: aligned, enrichedRecords: null,    enrichedMissing: missing }
+    : { records,          enrichedRecords: aligned, enrichedMissing: missing };
 }
 
 /* ---------- scoring (mirrors get_spiral_data lines 2455-2519) ---------- */
@@ -711,31 +809,52 @@ const SPIRAL_COLORS = {
 // The other use cases (DataCite Relations/Contributors, Project Team/Items/Relations) are scored and viewable, but intentionally excluded from the Total.
 const TOTAL_CODES = new Set(['FAIR_Text','FAIR_Identifiers','FAIR_Connections','FAIR_Contacts']);
 
-function renderResults(spiral, res){
+// resE (Compare view only): the same use case scored on the enriched view of the same records
+function renderResults(spiral, res, resE){
   const color = SPIRAL_COLORS[spiral.code] || '#9167b0';
+  const cmp = !!resE;
+  const enrichedOnly = !!(lastRun && lastRun.view === 'enriched');
+  const arrow = v => cmp ? `<span class="enr" style="font-size:.9rem;font-weight:600;color:#8a5a00;margin-left:.3rem">→ ${v}</span>` : '';
   // summary
   $('summary').innerHTML = `
-    <div class="s"><b>${fmtPct(res.average)}</b><span>Average</span></div>
-    <div class="s"><b>${res.exist}/${res.items.length}</b><span>Exist</span></div>
-    <div class="s"><b>${res.complete}/${res.items.length}</b><span>Complete</span></div>
+    <div class="s"><b>${fmtPct(res.average)}${arrow(fmtPct(resE && resE.average))}</b><span>Average${enrichedOnly ? ' · enriched' : (cmp ? ' · original → enriched' : '')}</span></div>
+    <div class="s"><b>${res.exist}/${res.items.length}${arrow(resE && resE.exist)}</b><span>Exist</span></div>
+    <div class="s"><b>${res.complete}/${res.items.length}${arrow(resE && resE.complete)}</b><span>Complete</span></div>
     <div class="s"><b>${res.total}</b><span>Records</span></div>`;
-  // table — record % shown as text; raw counts live in the bar tooltip
-  $('rows').innerHTML = res.items.map(i => `
+  // table — record % shown as text; raw counts live in the bar tooltip. In Compare the enriched score
+  // and the gain get their own columns, and the bar stacks the gain (amber) on the original score.
+  $('rows-head').innerHTML = cmp
+    ? '<tr><th>Concept</th><th class="num">Original</th><th class="num enr">Enriched</th><th class="num">Gain</th><th>Completeness</th></tr>'
+    : `<tr><th>Concept</th><th class="num">Record %${enrichedOnly ? ' (enriched)' : ''}</th><th>Completeness</th></tr>`;
+  const eMap = cmp ? new Map(resE.items.map(i => [i.concept, i])) : null;
+  $('rows').innerHTML = res.items.map(i => {
+    const e = eMap ? eMap.get(i.concept) : null;
+    const compE = (e && !e.errored && !i.errored) ? e.comp : null;
+    const gain = compE != null ? compE - i.comp : 0;
+    const title = `${i.matched} of ${res.total} records (${fmtPct(i.comp)})` + (compE != null ? ` · enriched: ${e.matched} of ${resE.total} (${fmtPct(compE)})` : '');
+    const bar = i.errored
+      ? '<span style="color:#b4322f;font-size:.78rem">query error (see console)</span>'
+      : `<div class="bar" title="${title}"><i style="width:${(i.comp*100).toFixed(1)}%;background:${color}"></i>${gain > 0.0005 ? `<i class="gain" style="left:${(i.comp*100).toFixed(1)}%;width:${(gain*100).toFixed(1)}%"></i>` : ''}</div>`;
+    return `
     <tr>
       <td><button class="concept-link" type="button" data-concept="${escAttr(i.concept)}" title="Show value frequencies">${displayConcept(i.concept)}</button></td>
-      <td class="num">${i.errored ? '—' : fmtPct(i.comp)}</td>
-      <td>${i.errored
-        ? '<span style="color:#b4322f;font-size:.78rem">query error (see console)</span>'
-        : `<div class="bar" title="${i.matched} of ${res.total} records (${fmtPct(i.comp)})"><i style="width:${(i.comp*100).toFixed(1)}%;background:${color}"></i></div>`}</td>
-    </tr>`).join('');
+      <td class="num">${i.errored ? '—' : fmtPct(i.comp)}</td>${cmp ? `<td class="num enr">${compE == null ? '—' : fmtPct(compE)}</td><td class="${gainClass(i.comp, compE)}">${gainText(i.comp, compE)}</td>` : ''}
+      <td>${bar}</td>
+    </tr>`;
+  }).join('');
   $('rows').querySelectorAll('.concept-link').forEach(el => el.addEventListener('click', () => openValues(spiral, el.dataset.concept)));
-  renderRadar(res.items, color, spiral.title);
-  $('legend').textContent = `${res.items.length} concepts`;
+  renderRadar(res.items, color, spiral.title, cmp ? resE.items : null);
+  $('legend').innerHTML = `${res.items.length} concepts` + (cmp
+    ? `<span class="sw" style="border-color:${color}"></span>original <span class="sw dash" style="border-color:${color}"></span>enriched`
+    : (enrichedOnly ? ' · enriched metadata' : ''));
   $('copy-radar').style.display = '';
 }
 
 /* ---------- per-concept value frequencies (on-demand drill-down) ---------- */
 const VALUES_TOP_N = 50;
+// which records the drill-down reads: in Compare, the enriched view (that is where the gain comes from)
+const valuesRecords = () => (lastRun && lastRun.view === 'compare' && lastRun.enrichedRecords) ? lastRun.enrichedRecords : lastRun.records;
+const valuesViewNote = () => (lastRun && lastRun.view !== 'original') ? ' · enriched metadata' : '';
 let valuesState = null;   // { conceptRaw, item, freq:[{v,n,d}], total, unique, dois, spiralTitle, view: 'values'|'dois' }
 
 // Run ONE concept's FULL query (the values projection we strip for scoring is still in the catalog)
@@ -755,8 +874,9 @@ async function computeValueFreq(item){
   const BATCH = 500;
   const byKey = new Map();   // JSON key -> { v, n, d }
   let dois = 0;
-  for (let i = 0; i < lastRun.records.length; i += BATCH){
-    const inputStr = JSON.stringify({ data: lastRun.records.slice(i, i + BATCH) });
+  const recs = valuesRecords();
+  for (let i = 0; i < recs.length; i += BATCH){
+    const inputStr = JSON.stringify({ data: recs.slice(i, i + BATCH) });
     const out = await jq.promised.raw(inputStr, prog, ['-c']);
     if (!out || !out.trim()) throw new Error('the jq engine returned no output — try reloading the page or a smaller Max');
     const res = JSON.parse(out.trim());
@@ -788,7 +908,7 @@ async function openValues(spiral, conceptRaw){
     const { freq, total, unique, dois } = await computeValueFreq(item);
     valuesState = { conceptRaw, item, freq, total, unique, dois, spiralTitle: spiral.title, view: 'values' };
     if (!freq.length){
-      $('values-sub').textContent = `${spiral.title} · no values in this sample`;
+      $('values-sub').textContent = `${spiral.title} · no values in this sample${valuesViewNote()}`;
       $('values-body').innerHTML = '<div style="padding:1rem;color:#6b7280;font-size:.8rem">No values found for this concept in the analyzed sample.</div>';
       return;
     }
@@ -806,7 +926,7 @@ function renderValuesTable(){
   const st = valuesState; if (!st) return;
   st.view = 'values';
   $('values-sub').textContent =
-    `${st.spiralTitle} · ${st.unique.toLocaleString()} unique value${st.unique===1?'':'s'} · ${st.total.toLocaleString()} occurrence${st.total===1?'':'s'} · in ${st.dois.toLocaleString()} DOI${st.dois===1?'':'s'}${st.unique>VALUES_TOP_N ? ` · showing top ${VALUES_TOP_N}` : ''}`;
+    `${st.spiralTitle}${valuesViewNote()} · ${st.unique.toLocaleString()} unique value${st.unique===1?'':'s'} · ${st.total.toLocaleString()} occurrence${st.total===1?'':'s'} · in ${st.dois.toLocaleString()} DOI${st.dois===1?'':'s'}${st.unique>VALUES_TOP_N ? ` · showing top ${VALUES_TOP_N}` : ''}`;
   const shown = st.freq.slice(0, VALUES_TOP_N);
   $('values-body').innerHTML = '<table class="values-table"><thead><tr><th>Value</th><th class="num" title="total occurrences of this value across the sample">Occurrences</th><th class="num" title="distinct DOIs (records) this value appears in — click to list them">DOIs</th><th class="num">%</th></tr></thead><tbody>'
     + shown.map((e, i) => `<tr><td class="val">${escHtml(valDisplay(e.v))}</td><td class="num">${e.n.toLocaleString()}</td>`
@@ -822,8 +942,9 @@ async function computeValueDois(item, value){
     + ` | select(.vals | index($V) != null) | .id ]`;
   const BATCH = 500;
   const ids = [];
-  for (let i = 0; i < lastRun.records.length; i += BATCH){
-    const inputStr = JSON.stringify({ data: lastRun.records.slice(i, i + BATCH) });
+  const recs = valuesRecords();
+  for (let i = 0; i < recs.length; i += BATCH){
+    const inputStr = JSON.stringify({ data: recs.slice(i, i + BATCH) });
     const out = await jq.promised.raw(inputStr, prog, ['-c']);
     if (!out || !out.trim()) throw new Error('the jq engine returned no output — try reloading the page');
     ids.push(...JSON.parse(out.trim()));
@@ -832,7 +953,7 @@ async function computeValueDois(item, value){
 }
 function recordTitle(id){
   const rec = (valuesState._titles ||= new Map(
-    lastRun.records.map(r => [r.id, r.attributes?.titles?.[0]?.title || '']))).get(id);
+    valuesRecords().map(r => [r.id, r.attributes?.titles?.[0]?.title || '']))).get(id);
   return rec || '(no title)';
 }
 async function openValueDois(idx){
@@ -897,7 +1018,8 @@ async function copyValues(){
   setTimeout(() => { btn.textContent = '⧉ Copy'; }, 1600);
 }
 
-function renderRadar(items, color, title){
+// itemsE (Compare view): the enriched scores, drawn as a dashed second polygon over the original
+function renderRadar(items, color, title, itemsE){
   const svg = $('radar');
   // wider than tall: the perimeter labels sit at 1.12·R and run up to ~75px outward, so the
   // canvas needs that much room beyond the ring on each side (460 wide clipped them; Project Items needs ~570)
@@ -918,6 +1040,11 @@ function renderRadar(items, color, title){
   // data polygon (shaded in the spiral's color; no vertex markers)
   const pts = items.map((it,i)=>pt(i, Math.min(it.comp,1)).join(',')).join(' ');
   add('polygon',{points:pts,fill:color,'fill-opacity':0.28,stroke:color,'stroke-width':2,'stroke-linejoin':'round'});
+  if (itemsE){   // enriched view of the same concepts, matched by concept name
+    const eMap = new Map(itemsE.map(it => [it.concept, it]));
+    const ptsE = items.map((it,i)=>{ const e = eMap.get(it.concept) || it; return pt(i, Math.min(e.comp,1)).join(','); }).join(' ');
+    add('polygon',{points:ptsE,fill:color,'fill-opacity':0.10,stroke:color,'stroke-width':2,'stroke-dasharray':'6 4','stroke-linejoin':'round'});
+  }
   // labels (only if not too crowded) — abbreviate Identifier→ID and word-wrap onto multiple lines
   if (N <= 30){
     const LH = 9.5;
@@ -1045,6 +1172,18 @@ function weightedTotal(byCode, codes){
 
 // the repository headline Total still draws only from the four FAIR use cases
 function computeTotal(byCode){ return weightedTotal(byCode, [...TOTAL_CODES]); }
+// Compare view: the enriched scores sit beside the original ones everywhere they are shown
+const isCompare = () => !!(lastRun && lastRun.view === 'compare' && lastRun.byCodeEnriched);
+const enrichedRes = code => { const e = isCompare() ? lastRun.byCodeEnriched[code] : null; return e ? e.res : null; };
+const enrichedItems = code => { const r = enrichedRes(code); return r ? r.items : null; };
+// percentage-point gain text for a concept (original → enriched); '—' when nothing changed
+function gainText(comp, compE){
+  if (compE == null) return '—';
+  const g = compE - comp;
+  if (Math.abs(g) < 0.0005) return '—';
+  return (g > 0 ? '+' : '') + (g * 100).toFixed(0) + ' pts';
+}
+const gainClass = (comp, compE) => compE == null || Math.abs(compE - comp) < 0.0005 ? 'gain none' : (compE < comp ? 'gain neg' : 'gain');
 
 // tabs that show a combined index (concept-weighted) above their chips
 const GROUP_TOTAL = {
@@ -1061,13 +1200,21 @@ function renderTotal(){
 
   // each tab can show its own concept-weighted combined index (FAIR, Projects); others just list chips
   const gt = GROUP_TOTAL[activeTab];
+  const cmp = isCompare();
+  const viewNote = lastRun.view === 'enriched'
+    ? ` Scores reflect <b>DataCite's enriched view</b> of the records (<code>enriched=true</code>), not the metadata as deposited.`
+    : (cmp ? ` <b>Compare:</b> each score is shown for the metadata as deposited and, after the arrow, with DataCite's enrichments applied to the same records.` : '');
   $('total-big').style.display = gt ? '' : 'none';
+  const te = $('total-enr');
   if (gt){
     $('total-pct').textContent = fmtPct(weightedTotal(lastRun.byCode, GROUPS[activeTab]));
-    $('total-label').textContent = gt.label;
-    $('total-note').innerHTML = `${gt.label} = Σ(use case average × concept count) ÷ Σ(concept count), across the ${gt.count} use cases. Each tab's total is computed independently. Click a use case to inspect it below.` + (activeTab === 'SHARE' ? ' <b>The SHARE use cases are a prototype</b> — new and still settling; their composition may change.' : '');
+    $('total-label').textContent = gt.label + (lastRun.view === 'enriched' ? ' · enriched' : (cmp ? ' · original' : ''));
+    if (cmp){ te.textContent = `→ ${fmtPct(weightedTotal(lastRun.byCodeEnriched, GROUPS[activeTab]))} enriched`; te.style.display = ''; }
+    else te.style.display = 'none';
+    $('total-note').innerHTML = `${gt.label} = Σ(use case average × concept count) ÷ Σ(concept count), across the ${gt.count} use cases. Each tab's total is computed independently. Click a use case to inspect it below.` + (activeTab === 'SHARE' ? ' <b>The SHARE use cases are a prototype</b> — new and still settling; their composition may change.' : '') + viewNote;
   } else {
-    $('total-note').innerHTML = 'These use cases are scored and viewable but are <b>not</b> combined into a total. Click a use case to inspect it below.';
+    te.style.display = 'none';
+    $('total-note').innerHTML = 'These use cases are scored and viewable but are <b>not</b> combined into a total. Click a use case to inspect it below.' + viewNote;
   }
 
   const selIdx = selectedSpiralIdx;
@@ -1076,10 +1223,11 @@ function renderTotal(){
     const idx = CODE_INDEX[code];
     const s = SPIRALS[idx];
     const r = lastRun.byCode[s.code];
+    const rE = enrichedRes(s.code);
     const color = SPIRAL_COLORS[s.code] || '#9167b0';
     const active = s.code === selCode ? ' active' : '';
     return `<div class="sp-chip${active}" data-idx="${idx}" style="border-left-color:${color}">
-      <span class="pct" style="color:${color}">${r ? fmtPct(r.res.average) : '—'}</span>
+      <span class="pct" style="color:${color}">${r ? fmtPct(r.res.average) : '—'}${r && rE ? `<span class="enr" title="with DataCite's enrichments applied">→ ${fmtPct(rE.average)}</span>` : ''}</span>
       <span class="nm">${s.title.replace('FAIR ','')}</span>
       <span class="ct">${s.items.length} concepts</span>
     </div>`;
@@ -1096,7 +1244,8 @@ function renderTotal(){
   if (!groupGridOpen) return;
   const ggd = new Date(), ggp = n => String(n).padStart(2,'0');
   $('gg-title').textContent = `${lastRun.repoName || lastRun.clientId} · ${TAB_TITLE[activeTab]}`
-    + (GROUP_TOTAL[activeTab] ? ` · ${GROUP_TOTAL[activeTab].label} ${fmtPct(weightedTotal(lastRun.byCode, GROUPS[activeTab]))}` : '')
+    + (GROUP_TOTAL[activeTab] ? ` · ${GROUP_TOTAL[activeTab].label} ${fmtPct(weightedTotal(lastRun.byCode, GROUPS[activeTab]))}${cmp ? ` → ${fmtPct(weightedTotal(lastRun.byCodeEnriched, GROUPS[activeTab]))} enriched` : ''}` : '')
+    + (lastRun.view === 'enriched' ? ' · enriched metadata' : '')
     + stripFilterText()
     + ` · ${ggd.getFullYear()}-${ggp(ggd.getMonth()+1)}-${ggp(ggd.getDate())}T${ggp(ggd.getHours())}`;
   $('gg-row').innerHTML = GROUPS[activeTab].map(code => {
@@ -1105,10 +1254,11 @@ function renderTotal(){
     const r = lastRun.byCode[s.code];
     const color = SPIRAL_COLORS[s.code] || '#9167b0';
     const active = s.code === selCode ? ' active' : '';
+    const rE = enrichedRes(s.code);
     return `<div class="gg-cell${active}" data-idx="${idx}" title="Click to inspect ${escAttr(s.title)} below">
       <div class="gg-name">${escHtml(s.title.replace('FAIR ',''))}</div>
-      <div class="gg-pct" style="color:${color}">${r ? fmtPct(r.res.average) : '—'}</div>
-      ${r ? radarSvgMarkup(r.res.items, color, false) : ''}
+      <div class="gg-pct" style="color:${color}">${r ? fmtPct(r.res.average) : '—'}${r && rE ? `<span class="enr">→ ${fmtPct(rE.average)}</span>` : ''}</div>
+      ${r ? radarSvgMarkup(r.res.items, color, false, rE && rE.items) : ''}
     </div>`;
   }).join('');
   $('gg-row').querySelectorAll('.gg-cell').forEach(el => {
@@ -1121,7 +1271,7 @@ function showDetail(){
   if (!lastRun) return;
   const spiral = SPIRALS[selectedSpiralIdx];
   const cached = lastRun.byCode[spiral.code];
-  if (cached) renderResults(spiral, cached.res);
+  if (cached) renderResults(spiral, cached.res, enrichedRes(spiral.code));
   renderTotal();   // refresh active-chip highlight
 }
 
@@ -1143,11 +1293,12 @@ function buildReport(){
     ? (lastRun.random ? 'random sample' : 'sequential sample')   // a subset was analyzed
     : 'all records';                                             // the whole (matching) set was analyzed
 
+  const cmp = isCompare();
   const useCases = SPIRALS.map(s => {
     const e = lastRun.byCode[s.code];
     if (!e) return null;
     const res = e.res;
-    return {
+    const uc = {
       code: s.code,
       title: s.title,
       dialect: s.dialect,
@@ -1158,23 +1309,39 @@ function buildReport(){
       complete: res.complete,
       items: res.items.map(i => ({ concept: i.concept, completeness: i.errored ? null : round(i.comp) }))
     };
+    // Compare: the enriched view's scores ride along per use case and per concept
+    const resE = cmp ? enrichedRes(s.code) : null;
+    if (resE){
+      const eMap = new Map(resE.items.map(i => [i.concept, i]));
+      uc.enriched = { average: round(resE.average), exist: resE.exist, complete: resE.complete };
+      uc.items.forEach(it => { const x = eMap.get(it.concept); it.enrichedCompleteness = (x && !x.errored) ? round(x.comp) : null; });
+    }
+    return uc;
   }).filter(Boolean);
 
-  return {
-    repository: {
-      id:                lastRun.clientId,
-      name:              lastRun.repoName || lastRun.clientId,
-      dateTime:          stamp,
-      records:           analyzed,
-      totalInRepository: repoTotal,
-      sampling:          sampling,
-      query:             lastRun.query || '',
-      fairTotal:         round(weightedTotal(lastRun.byCode, GROUPS.FAIR)),
-      projectsTotal:     round(weightedTotal(lastRun.byCode, GROUPS.Projects)),
-      shareTotal:        round(weightedTotal(lastRun.byCode, GROUPS.SHARE))
-    },
-    useCases
+  const repository = {
+    id:                lastRun.clientId,
+    name:              lastRun.repoName || lastRun.clientId,
+    dateTime:          stamp,
+    records:           analyzed,
+    totalInRepository: repoTotal,
+    sampling:          sampling,
+    // original (as deposited) · enriched (DataCite enriched=true: the scores above are of the enriched view)
+    // · compare (scores above are original; enriched scores sit beside them)
+    metadataView:      lastRun.view || 'original',
+    query:             lastRun.query || '',
+    fairTotal:         round(weightedTotal(lastRun.byCode, GROUPS.FAIR)),
+    projectsTotal:     round(weightedTotal(lastRun.byCode, GROUPS.Projects)),
+    shareTotal:        round(weightedTotal(lastRun.byCode, GROUPS.SHARE))
   };
+  if (lastRun.enrichedCount != null) repository.enrichedRecords = lastRun.enrichedCount;   // records DataCite lists enrichment records for
+  if (lastRun.changedCount != null) repository.changedRecords = lastRun.changedCount;      // Compare: records whose enriched view really differs
+  if (cmp){
+    repository.fairTotalEnriched     = round(weightedTotal(lastRun.byCodeEnriched, GROUPS.FAIR));
+    repository.projectsTotalEnriched = round(weightedTotal(lastRun.byCodeEnriched, GROUPS.Projects));
+    repository.shareTotalEnriched    = round(weightedTotal(lastRun.byCodeEnriched, GROUPS.SHARE));
+  }
+  return { repository, useCases };
 }
 
 function downloadReport(){
@@ -1204,15 +1371,19 @@ function buildSummaryCsv(){
   // use-case columns follow the tab order: FAIR, then Projects, then Extras
   const orderedCodes = [...GROUPS.FAIR, ...GROUPS.Projects, ...GROUPS.SHARE, ...GROUPS.Extras];
   const ordered = orderedCodes.map(code => SPIRALS[CODE_INDEX[code]]);
-  const headers = ['Repository_ID', 'DateTime', 'Records', 'FAIR_Total', 'Projects_Total', 'SHARE_Total', ...ordered.map(s => s.title)];
-  const row = [
-    lastRun.clientId, dt, lastRun.records.length,
-    round(weightedTotal(lastRun.byCode, GROUPS.FAIR)),
-    round(weightedTotal(lastRun.byCode, GROUPS.Projects)),
-    round(weightedTotal(lastRun.byCode, GROUPS.SHARE)),
-    ...ordered.map(s => { const e = lastRun.byCode[s.code]; return e ? round(e.res.average) : ''; })
+  // Metadata_View says which view a row scored: original (as deposited) or enriched (DataCite
+  // enriched=true). Compare writes two rows — original, then enriched — for the same records.
+  const headers = ['Repository_ID', 'DateTime', 'Metadata_View', 'Records', 'FAIR_Total', 'Projects_Total', 'SHARE_Total', ...ordered.map(s => s.title)];
+  const rowFor = (byCode, view) => [
+    lastRun.clientId, dt, view, lastRun.records.length,
+    round(weightedTotal(byCode, GROUPS.FAIR)),
+    round(weightedTotal(byCode, GROUPS.Projects)),
+    round(weightedTotal(byCode, GROUPS.SHARE)),
+    ...ordered.map(s => { const e = byCode[s.code]; return e ? round(e.res.average) : ''; })
   ];
-  return headers.map(csv).join(',') + '\r\n' + row.map(csv).join(',') + '\r\n';
+  const rows = [rowFor(lastRun.byCode, lastRun.view === 'enriched' ? 'enriched' : 'original')];
+  if (isCompare()) rows.push(rowFor(lastRun.byCodeEnriched, 'enriched'));
+  return headers.map(csv).join(',') + '\r\n' + rows.map(r => r.map(csv).join(',') + '\r\n').join('');
 }
 function downloadSummary(){
   if (!lastRun){ setStatus('Run an exploration first, then download the summary.', true); return; }
@@ -1231,7 +1402,7 @@ function downloadSummary(){
 
 /* ---------- shareable HTML report (plots + tables) ---------- */
 // Standalone SVG radial plot as a string (mirrors renderRadar), so the report is fully self-contained.
-function radarSvgMarkup(items, color, labels = true){
+function radarSvgMarkup(items, color, labels = true, itemsE = null){
   // labeled radars are wider than tall so the perimeter labels are not clipped; unlabeled
   // (strip / grid) cells stay square
   const W = labels ? 600 : 520, H = 520, cx = W/2, cy = H/2, R = 185, N = items.length || 1;
@@ -1242,6 +1413,11 @@ function radarSvgMarkup(items, color, labels = true){
   for (let i=0;i<N;i++){ const [x,y]=pt(i,1); g += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#ece9f3" stroke-width="1"/>`; }
   const pts = items.map((it,i) => pt(i, Math.min(it.comp,1)).join(',')).join(' ');
   g += `<polygon points="${pts}" fill="${color}" fill-opacity="0.28" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>`;
+  if (itemsE){   // Compare: the enriched scores as a dashed second polygon
+    const eMap = new Map(itemsE.map(it => [it.concept, it]));
+    const ptsE = items.map((it,i) => { const e = eMap.get(it.concept) || it; return pt(i, Math.min(e.comp,1)).join(','); }).join(' ');
+    g += `<polygon points="${ptsE}" fill="${color}" fill-opacity="0.10" stroke="${color}" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round"/>`;
+  }
   const LH = 9;
   if (labels) items.forEach((it,i) => {
     const [x,y] = pt(i, 1.08); const a = ang(i);
@@ -1254,13 +1430,22 @@ function radarSvgMarkup(items, color, labels = true){
   return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
 }
 
-function reportTableMarkup(res, color){
-  const rows = res.items.map(i => `<tr>
+function reportTableMarkup(res, color, resE){
+  const eMap = resE ? new Map(resE.items.map(i => [i.concept, i])) : null;
+  const rows = res.items.map(i => {
+    const e = eMap ? eMap.get(i.concept) : null;
+    const compE = (e && !e.errored && !i.errored) ? e.comp : null;
+    const gain = compE != null ? Math.max(0, compE - i.comp) : 0;
+    return `<tr>
       <td>${escHtml(displayConcept(i.concept))}</td>
-      <td class="num">${i.errored ? '—' : fmtPct(i.comp)}</td>
-      <td><div class="bar"><i style="width:${(Math.min(i.comp,1)*100).toFixed(1)}%;background:${color}"></i></div></td>
-    </tr>`).join('');
-  return `<table><thead><tr><th>Concept</th><th class="num">Record %</th><th>Completeness</th></tr></thead><tbody>${rows}</tbody></table>`;
+      <td class="num">${i.errored ? '—' : fmtPct(i.comp)}</td>${resE ? `<td class="num enr">${compE == null ? '—' : fmtPct(compE)}</td><td class="${gainClass(i.comp, compE)}">${gainText(i.comp, compE)}</td>` : ''}
+      <td><div class="bar"><i style="width:${(Math.min(i.comp,1)*100).toFixed(1)}%;background:${color}"></i>${gain > 0.0005 ? `<i class="gain" style="width:${(gain*100).toFixed(1)}%"></i>` : ''}</div></td>
+    </tr>`;
+  }).join('');
+  const head = resE
+    ? '<tr><th>Concept</th><th class="num">Original</th><th class="num enr">Enriched</th><th class="num">Gain</th><th>Completeness</th></tr>'
+    : `<tr><th>Concept</th><th class="num">Record %${lastRun && lastRun.view === 'enriched' ? ' (enriched)' : ''}</th><th>Completeness</th></tr>`;
+  return `<table><thead>${head}</thead><tbody>${rows}</tbody></table>`;
 }
 
 function buildReportHtml(){
@@ -1270,19 +1455,23 @@ function buildReportHtml(){
   const useCaseSection = (code) => {
     const e = lastRun.byCode[code]; if (!e) return '';
     const { spiral, res } = e;
+    const resE = enrichedRes(code);
     const color = SPIRAL_COLORS[code] || '#9167b0';
+    const score = resE
+      ? `Average ${fmtPct(res.average)} → <span class="enr">${fmtPct(resE.average)} enriched</span> · Exist ${res.exist} → ${resE.exist} of ${res.items.length} · Complete ${res.complete} → ${resE.complete} of ${res.items.length}`
+      : `Average ${fmtPct(res.average)} · Exist ${res.exist}/${res.items.length} · Complete ${res.complete}/${res.items.length}`;
     return `<section class="uc">
-      <h3 style="border-left-color:${color}">${escHtml(spiral.title)} <span class="uc-score">Average ${fmtPct(res.average)} · Exist ${res.exist}/${res.items.length} · Complete ${res.complete}/${res.items.length}</span></h3>
+      <h3 style="border-left-color:${color}">${escHtml(spiral.title)} <span class="uc-score">${score}</span></h3>
       <p class="uc-desc">${escHtml(spiral.description || '')}</p>
       <div class="uc-body">
-        <div class="uc-plot">${radarSvgMarkup(res.items, color)}<div class="uc-cap">${escHtml(spiral.title)} — ${res.items.length} concepts</div></div>
-        <div class="uc-table">${reportTableMarkup(res, color)}</div>
+        <div class="uc-plot">${radarSvgMarkup(res.items, color, true, resE && resE.items)}<div class="uc-cap">${escHtml(spiral.title)} — ${res.items.length} concepts${resE ? ' · solid: original, dashed: enriched' : ''}</div></div>
+        <div class="uc-table">${reportTableMarkup(res, color, resE)}</div>
       </div>
     </section>`;
   };
   const groupBlock = (tab) => {
     const gt = GROUP_TOTAL[tab];
-    const totalLine = gt ? `<p class="grp-total"><b>${gt.label}: ${fmtPct(weightedTotal(lastRun.byCode, GROUPS[tab]))}</b> <span>(concept-weighted average across the ${gt.count} use cases)</span></p>` : '';
+    const totalLine = gt ? `<p class="grp-total"><b>${gt.label}: ${fmtPct(weightedTotal(lastRun.byCode, GROUPS[tab]))}${isCompare() ? ` → <span class="enr">${fmtPct(weightedTotal(lastRun.byCodeEnriched, GROUPS[tab]))} enriched</span>` : ''}</b> <span>(concept-weighted average across the ${gt.count} use cases)</span></p>` : '';
     return `<div class="grp">
       <h2>${escHtml(tab === 'FAIR' ? 'FAIR use cases' : tab === 'Projects' ? 'Project use cases' : 'Additional DataCite use cases')}</h2>
       ${totalLine}
@@ -1296,6 +1485,13 @@ function buildReportHtml(){
   const repoLine = lastRun.repoTotal != null
     ? `${lastRun.repoTotal.toLocaleString()} ${filterParts.length ? 'matching' : 'in repository'} · ${lastRun.records.length.toLocaleString()} analyzed`
     : `${lastRun.records.length.toLocaleString()} analyzed`;
+  const cmp = isCompare();
+  const enrichedN = (lastRun.enrichedCount != null ? ` · ${lastRun.enrichedCount.toLocaleString()} of ${lastRun.records.length.toLocaleString()} records have enrichment records` : '')
+                  + (lastRun.changedCount != null ? `, ${lastRun.changedCount.toLocaleString()} actually changed` : '');
+  const viewLine = lastRun.view === 'enriched'
+    ? `<div class="meta-row">Metadata view — <b class="enr">enriched</b>: DataCite's <a href="https://support.datacite.org/docs/metadata-enrichments" style="color:#9167b0">metadata enrichments</a> applied (<code>enriched=true</code>); the deposited records are unchanged${enrichedN}</div>`
+    : (cmp ? `<div class="meta-row">Metadata view — <b>original → <span class="enr">enriched</span></b>: each score as deposited, then with DataCite's <a href="https://support.datacite.org/docs/metadata-enrichments" style="color:#9167b0">metadata enrichments</a> applied to the same records${enrichedN}</div>` : '');
+  const totalCell = (label, codes) => `<div class="t"><b>${fmtPct(weightedTotal(lastRun.byCode, codes))}${cmp ? `<em class="enr">→ ${fmtPct(weightedTotal(lastRun.byCodeEnriched, codes))}</em>` : ''}</b><span>${label}${lastRun.view === 'enriched' ? ' · enriched' : (cmp ? ' · original → enriched' : '')}</span></div>`;
 
   const css = `
     *{box-sizing:border-box}
@@ -1323,8 +1519,14 @@ function buildReportHtml(){
     th,td{text-align:left;padding:.28rem .4rem;border-bottom:1px solid #f0eef5}
     th{color:#6b7280;font-weight:600;font-size:.68rem;text-transform:uppercase;letter-spacing:.03em}
     td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-    .bar{background:#eef0f4;border-radius:4px;height:8px;overflow:hidden;min-width:80px}
+    .bar{background:#eef0f4;border-radius:4px;height:8px;overflow:hidden;min-width:80px;display:flex}
     .bar i{display:block;height:100%}
+    .bar i.gain{background:#d4910b}
+    .enr{color:#8a5a00;font-style:normal}
+    .totals .t b em{font-size:1rem;margin-left:.3rem;font-weight:600}
+    td.gain{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:#1f6d47;font-weight:600}
+    td.gain.none{color:#6b7280;font-weight:400}
+    td.gain.neg{color:#b4322f}
     footer{margin-top:2rem;font-size:.72rem;color:#6b7280;border-top:1px solid #e6e3ec;padding-top:.8rem}
     @media print{body{padding:0} .topbar-links,#analytics-banner{display:none !important}section.uc{border-color:#ddd}}
   `;
@@ -1338,10 +1540,11 @@ function buildReportHtml(){
     <div class="meta-row"><b>${escHtml(lastRun.repoName)}</b> <span class="id">${escHtml(lastRun.clientId)}</span></div>
     <div class="meta-row">${repoLine} · ${lastRun.random ? 'random sample' : 'sequential sample'} · ${d.toISOString()}</div>
     ${filterLine}
+    ${viewLine}
     <div class="totals">
-      <div class="t"><b>${fmtPct(weightedTotal(lastRun.byCode, GROUPS.FAIR))}</b><span>FAIR Total</span></div>
-      <div class="t"><b>${fmtPct(weightedTotal(lastRun.byCode, GROUPS.Projects))}</b><span>Projects Total</span></div>
-      <div class="t"><b>${fmtPct(weightedTotal(lastRun.byCode, GROUPS.SHARE))}</b><span>SHARE Total</span></div>
+      ${totalCell('FAIR Total', GROUPS.FAIR)}
+      ${totalCell('Projects Total', GROUPS.Projects)}
+      ${totalCell('SHARE Total', GROUPS.SHARE)}
     </div>
   </div>
   ${['FAIR','Projects','SHARE','Extras'].map(groupBlock).join('')}
@@ -1393,15 +1596,16 @@ function stripSvgMarkup(){
   const esc = escHtml;
   let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>`
     + nameLines.map((ln, i) => `<text x="${PAD}" y="${24 + i*NAME_LH}" font-size="16" font-weight="700" fill="#673289">${esc(ln)}</text>`).join('')
-    + `<text x="${PAD}" y="${42 + (nameLines.length - 1)*NAME_LH}" font-size="11" fill="#6b7280">${esc(lastRun.clientId)} · ${esc(TAB_TITLE[activeTab])}${GROUP_TOTAL[activeTab] ? ` · ${esc(GROUP_TOTAL[activeTab].label)} ${fmtPct(weightedTotal(lastRun.byCode, GROUPS[activeTab]))}` : ''}${esc(stripFilterText())} · ${date}</text>`;
+    + `<text x="${PAD}" y="${42 + (nameLines.length - 1)*NAME_LH}" font-size="11" fill="#6b7280">${esc(lastRun.clientId)} · ${esc(TAB_TITLE[activeTab])}${GROUP_TOTAL[activeTab] ? ` · ${esc(GROUP_TOTAL[activeTab].label)} ${fmtPct(weightedTotal(lastRun.byCode, GROUPS[activeTab]))}${isCompare() ? ` → ${fmtPct(weightedTotal(lastRun.byCodeEnriched, GROUPS[activeTab]))} enriched (dashed)` : ''}` : ''}${lastRun.view === 'enriched' ? ' · enriched metadata' : ''}${esc(stripFilterText())} · ${date}</text>`;
   codes.forEach((code, i) => {
     const sIdx = CODE_INDEX[code], sp = SPIRALS[sIdx], r = lastRun.byCode[code];
     if (!r) return;
     const color = SPIRAL_COLORS[code] || '#9167b0';
+    const rE = enrichedRes(code);
     const x = PAD + i*CELL, cx = x + CELL/2;
     g += `<text x="${cx}" y="${TITLE_H + 14}" font-size="12" font-weight="600" fill="#1f2330" text-anchor="middle">${esc(sp.title.replace('FAIR ',''))}</text>`
-      + `<text x="${cx}" y="${TITLE_H + 34}" font-size="16" font-weight="700" fill="${color}" text-anchor="middle">${fmtPct(r.res.average)}</text>`
-      + `<svg x="${x + (CELL-RAD)/2}" y="${TITLE_H + HEAD_H}" width="${RAD}" height="${RAD}" viewBox="0 0 520 520">${radarSvgMarkup(r.res.items, color, false).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</svg>`;
+      + `<text x="${cx}" y="${TITLE_H + 34}" font-size="16" font-weight="700" fill="${color}" text-anchor="middle">${fmtPct(r.res.average)}${rE ? `<tspan font-size="12" fill="#8a5a00"> → ${fmtPct(rE.average)}</tspan>` : ''}</text>`
+      + `<svg x="${x + (CELL-RAD)/2}" y="${TITLE_H + HEAD_H}" width="${RAD}" height="${RAD}" viewBox="0 0 520 520">${radarSvgMarkup(r.res.items, color, false, rE && rE.items).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</svg>`;
   });
   return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Inter, system-ui, sans-serif">${g}</svg>`, w: W, h: H };
 }
@@ -1457,10 +1661,11 @@ async function downloadPdfReport(){
   const radars = {};
   for (const code of order){
     const e = lastRun.byCode[code]; if (!e) continue;
-    try { radars[code] = await svgToPngDataUrl(radarSvgMarkup(e.res.items, SPIRAL_COLORS[code] || '#9167b0'), 600, 520, 2); }
+    try { radars[code] = await svgToPngDataUrl(radarSvgMarkup(e.res.items, SPIRAL_COLORS[code] || '#9167b0', true, enrichedItems(code)), 600, 520, 2); }
     catch { radars[code] = null; }
   }
-  const C = { ink:[31,35,48], muted:[107,114,128], accentDk:[103,50,137], accent:[145,103,176], line:[230,227,236], track:[238,240,244] };
+  const cmp = isCompare();
+  const C = { ink:[31,35,48], muted:[107,114,128], accentDk:[103,50,137], accent:[145,103,176], line:[230,227,236], track:[238,240,244], gain:[212,145,11], enr:[138,90,0] };
   const doc = new JsPDF({ orientation:'landscape', unit:'pt', format:'letter', compress:true });
   const pageW = doc.internal.pageSize.getWidth(), pageH = doc.internal.pageSize.getHeight();
   const margin = 40, x0 = margin, contentW = pageW - margin*2;
@@ -1484,7 +1689,8 @@ async function downloadPdfReport(){
   doc.setFont('helvetica','normal'); doc.setFontSize(9); ink(C.muted);
   doc.text(T(lastRun.clientId), x0, y+29);
   doc.setFontSize(9.5);
-  doc.text(T(`${repoLine} · ${lastRun.random ? 'random sample' : 'sequential sample'} · ${stamp}`), x0, y+43);
+  const viewBit = lastRun.view === 'enriched' ? ' · enriched metadata (DataCite enriched=true)' : (cmp ? ' · original vs enriched metadata (dashed = enriched)' : '');
+  doc.text(T(`${repoLine} · ${lastRun.random ? 'random sample' : 'sequential sample'}${viewBit} · ${stamp}`), x0, y+43);
   // the active filters (type / query), as the HTML report's "Filter —" row: a filtered
   // selection is a different population, so the PDF must say which one it scored
   const pdfFilters = [];
@@ -1497,12 +1703,15 @@ async function downloadPdfReport(){
   y = hy + 10;
   // ── totals ──
   const fairT = weightedTotal(lastRun.byCode, GROUPS.FAIR), projT = weightedTotal(lastRun.byCode, GROUPS.Projects), shareT = weightedTotal(lastRun.byCode, GROUPS.SHARE);
-  doc.setFont('helvetica','bold'); doc.setFontSize(20); ink(C.accentDk);
-  doc.text(`${(fairT*100).toFixed(0)}%`, x0, y+14);
-  doc.text(`${(projT*100).toFixed(0)}%`, x0+130, y+14);
-  doc.text(`${(shareT*100).toFixed(0)}%`, x0+260, y+14);
+  const pct0 = v => `${(v*100).toFixed(0)}%`;
+  const totalTxt = (v, codes) => cmp ? `${pct0(v)} -> ${pct0(weightedTotal(lastRun.byCodeEnriched, codes))}` : pct0(v);
+  doc.setFont('helvetica','bold'); doc.setFontSize(cmp ? 15 : 20); ink(C.accentDk);
+  doc.text(totalTxt(fairT, GROUPS.FAIR), x0, y+14);
+  doc.text(totalTxt(projT, GROUPS.Projects), x0+130, y+14);
+  doc.text(totalTxt(shareT, GROUPS.SHARE), x0+260, y+14);
   doc.setFont('helvetica','normal'); doc.setFontSize(7.5); ink(C.muted);
-  doc.text('FAIR TOTAL', x0, y+26); doc.text('PROJECTS TOTAL', x0+130, y+26); doc.text('SHARE TOTAL', x0+260, y+26);
+  const sfx = lastRun.view === 'enriched' ? ' (ENRICHED)' : (cmp ? ' (ORIGINAL -> ENRICHED)' : '');
+  doc.text('FAIR TOTAL' + sfx, x0, y+26); doc.text('PROJECTS TOTAL' + sfx, x0+130, y+26); doc.text('SHARE TOTAL' + sfx, x0+260, y+26);
   draw(C.line); doc.setLineWidth(0.7); doc.line(x0, y+36, x0+contentW, y+36);
   y += 48;
 
@@ -1516,10 +1725,12 @@ async function downloadPdfReport(){
     doc.text(groupTitle[tab], x0, y+10);
     const gt = GROUP_TOTAL[tab];
     if (gt){ doc.setFont('helvetica','normal'); doc.setFontSize(8.5); ink(C.muted);
-      doc.text(T(`${gt.label}: ${(weightedTotal(lastRun.byCode, GROUPS[tab])*100).toFixed(0)}%  (concept-weighted average across ${gt.count} use cases)`), x0, y+24); }
+      doc.text(T(`${gt.label}: ${totalTxt(weightedTotal(lastRun.byCode, GROUPS[tab]), GROUPS[tab])}  (concept-weighted average across ${gt.count} use cases)`), x0, y+24); }
     y += 34;
     for (const code of codes){
       const e = lastRun.byCode[code], res = e.res, sp = e.spiral;
+      const resE = enrichedRes(code);
+      const eMap = resE ? new Map(resE.items.map(i => [i.concept, i])) : null;
       const rgb = hexToRgb(SPIRAL_COLORS[code] || '#9167b0');
       // Radial plot on the left, concept table on the right (like the HTML report), kept together as
       // one atomic block so the table is never separated from its plot by a page break.
@@ -1532,26 +1743,36 @@ async function downloadPdfReport(){
       doc.text(ellip(sp.title, contentW-10), x0+8, y+9);
       y += 16;
       doc.setFont('helvetica','normal'); doc.setFontSize(8.5); ink(C.muted);
-      doc.text(T(`Average ${fmtPct(res.average)} · Exist ${res.exist}/${res.items.length} · Complete ${res.complete}/${res.items.length} · ${res.total} records`), x0, y+8);
+      doc.text(T(resE
+        ? `Average ${fmtPct(res.average)} -> ${fmtPct(resE.average)} enriched · Exist ${res.exist} -> ${resE.exist} of ${res.items.length} · Complete ${res.complete} -> ${resE.complete} of ${res.items.length} · ${res.total} records`
+        : `Average ${fmtPct(res.average)} · Exist ${res.exist}/${res.items.length} · Complete ${res.complete}/${res.items.length} · ${res.total} records`), x0, y+8);
       y += 14;
       const blockTop = y;
       // radial plot (left)
       if (radars[code]) doc.addImage(radars[code], 'PNG', x0, blockTop, radarW, radarSize);
       // concept table (right)
+      // Compare adds an ENRICHED column (and stacks the gain in amber on the bar)
       const tableX = x0 + radarW + 24, tableW = contentW - radarW - 24;
-      const barW = 90, barX = tableX + tableW - barW - 46, pctX = tableX + tableW;
+      const pctX = tableX + tableW, origX = resE ? pctX - 48 : pctX;
+      const barW = 90, barX = origX - barW - 46;
       let ty = blockTop + 7;
       doc.setFont('helvetica','bold'); doc.setFontSize(7); ink(C.muted);
-      doc.text('CONCEPT', tableX, ty); doc.text('RECORD %', pctX, ty, { align:'right' });
+      doc.text('CONCEPT', tableX, ty);
+      if (resE){ doc.text('ORIGINAL', origX, ty, { align:'right' }); ink(C.enr); doc.text('ENRICHED', pctX, ty, { align:'right' }); ink(C.muted); }
+      else doc.text('RECORD %', pctX, ty, { align:'right' });
       ty += 4; draw(C.line); doc.setLineWidth(0.5); doc.line(tableX, ty, pctX, ty); ty += 9;
       for (const it of res.items){
         doc.setFont('helvetica','normal'); doc.setFontSize(8); ink(C.ink);
         doc.text(ellip(displayConcept(it.concept), barX - tableX - 8), tableX, ty);
         const comp = it.errored ? 0 : Math.min(it.comp, 1);
+        const ex = eMap ? eMap.get(it.concept) : null;
+        const compE = (ex && !ex.errored && !it.errored) ? Math.min(ex.comp, 1) : null;
         fill(C.track); doc.roundedRect(barX, ty-5, barW, 6, 1.5, 1.5, 'F');
         if (!it.errored && comp > 0){ fill(rgb); doc.rect(barX, ty-5, barW*comp, 6, 'F'); }
+        if (compE != null && compE > comp + 0.0005){ fill(C.gain); doc.rect(barX + barW*comp, ty-5, barW*(compE - comp), 6, 'F'); }
         ink(C.muted); doc.setFontSize(8);
-        doc.text(it.errored ? '-' : fmtPct(it.comp), pctX, ty, { align:'right' });
+        doc.text(it.errored ? '-' : fmtPct(it.comp), origX, ty, { align:'right' });
+        if (resE){ ink(C.enr); doc.text(compE == null ? '-' : fmtPct(compE), pctX, ty, { align:'right' }); }
         ty += rowH;
       }
       y = blockTop + blockH + 16;
@@ -1576,13 +1797,22 @@ function downloadMetadata(){
   const pad = n => String(n).padStart(2, '0');
   const stamp = `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}`;  // YYYYMMDDThh
   const safeId = (lastRun.clientId || 'repository').replace(/[^A-Za-z0-9._-]/g, '_');
-  const blob = new Blob([JSON.stringify({ data: lastRun.records }, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${safeId}__${stamp}.json`;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // Enriched view → one file, suffixed _enriched. Compare → the original records, then the enriched
+  // view of the same DOIs as a second file.
+  const save = (recs, suffix) => {
+    const blob = new Blob([JSON.stringify({ data: recs }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${safeId}${suffix}__${stamp}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  if (lastRun.view === 'enriched') save(lastRun.records, '_enriched');
+  else {
+    save(lastRun.records, '');
+    if (isCompare() && lastRun.enrichedRecords) setTimeout(() => save(lastRun.enrichedRecords, '_enriched'), 500);
+  }
 }
 
 /* ---------- copy the radial plot as a PNG image ---------- */
@@ -1598,14 +1828,19 @@ function radarToPngBlob(scale){
     const idx = selectedSpiralIdx;
     const sp = SPIRALS[idx];
     const res = (sp && lastRun.byCode[sp.code]) ? lastRun.byCode[sp.code].res : null;
+    const resE = sp ? enrichedRes(sp.code) : null;
     const name = (lastRun && lastRun.repoName) ? lastRun.repoName : (lastRun ? lastRun.clientId : '');
     const nameLines = wrapTitle(name, W - 24, 15);            // long names wrap; header grows to fit
     const headerH = 46 + (nameLines.length - 1) * NAME_LH;
     const subParts = [ lastRun.clientId, `${lastRun.records.length} records`, lastRun.random ? 'random sample' : 'sequential sample' ];
     if (lastRun.resourceTypeId) subParts.push(`type: ${lastRun.resourceTypeId}`);
     if (lastRun.query) subParts.push(`query: ${lastRun.query}`);
+    if (lastRun.view === 'enriched') subParts.push('enriched metadata');
+    if (resE) subParts.push('original (solid) vs enriched (dashed)');
     const sub = subParts.filter(Boolean).join('   ·   ');
-    const stats = res ? `Average ${fmtPct(res.average)}  ·  Exist ${res.exist}/${res.items.length}  ·  Complete ${res.complete}/${res.items.length}  ·  ${res.total} records` : '';
+    const stats = res ? (resE
+      ? `Average ${fmtPct(res.average)} → ${fmtPct(resE.average)} enriched  ·  Exist ${res.exist} → ${resE.exist} of ${res.items.length}  ·  Complete ${res.complete} → ${resE.complete} of ${res.items.length}  ·  ${res.total} records`
+      : `Average ${fmtPct(res.average)}  ·  Exist ${res.exist}/${res.items.length}  ·  Complete ${res.complete}/${res.items.length}  ·  ${res.total} records`) : '';
     const H = headerH + radarH + 34;
 
     const accent = (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '#9167b0').trim();
@@ -1671,7 +1906,7 @@ async function fetchClientMeta(clientId){
   } catch { return null; }
 }
 
-function renderSelection(clientId, meta, recordCount, random, repoTotal, resourceTypeId, query, sharedFrom, singleDoi){
+function renderSelection(clientId, meta, recordCount, random, repoTotal, resourceTypeId, query, sharedFrom, singleDoi, view, enrichedCount, enrichedMissing, changedCount){
   $('sel-summary').style.display = '';
   const name = (meta && meta.name) ? meta.name : (clientId || 'DOI');
   $('sel-repo').innerHTML = `${escHtml(name)}<span class="sel-id">${escHtml(clientId)}</span>`;
@@ -1691,6 +1926,20 @@ function renderSelection(clientId, meta, recordCount, random, repoTotal, resourc
   if (query) parts.push(`query: ${query}`);
   $('sel-filter').textContent = parts.length ? `filter — ${parts.join(' · ')}` : '';
   $('sel-filter').style.display = parts.length ? '' : 'none';
+  // metadata view: badge + how many of the records DataCite actually enriched
+  const vb = $('sel-view-badge'), sv = $('sel-view');
+  if (view && view !== 'original'){
+    vb.textContent = view === 'compare' ? 'Original vs enriched' : 'Enriched metadata';
+    vb.style.display = '';
+    const bits = [];
+    if (enrichedCount != null) bits.push(`${enrichedCount.toLocaleString()} of ${recordCount.toLocaleString()} record${recordCount===1?'':'s'} ${recordCount===1?'has':'have'} enrichment records`);
+    if (changedCount != null) bits.push(changedCount === enrichedCount
+      ? `all applied`
+      : `${changedCount.toLocaleString()} actually changed by them${changedCount < (enrichedCount || 0) ? ' (DataCite skips an enrichment once the record has been edited after it was made)' : ''}`);
+    if (enrichedMissing) bits.push(`${enrichedMissing.toLocaleString()} not returned enriched — original used`);
+    sv.textContent = bits.join(' · ');
+    sv.style.display = bits.length ? '' : 'none';
+  } else { vb.style.display = 'none'; sv.style.display = 'none'; }
 }
 
 /* ---------- deep-link: keep the repository (and filters) in the URL, shared with index/activity/connectivity ---------- */
@@ -1704,10 +1953,11 @@ function historyHref(clientId, resourceTypeId, query){
 }
 // Re-Curation Watch link: a single DOI opens that DOI's curation history; a repository opens its DOIs.
 const rcwHref = (clientId, doi) => doi ? ('recurationWatch.html?doi=' + encodeURIComponent(doi)) : ('recurationWatch.html?client=' + encodeURIComponent(clientId));
-function syncUrl(clientId, resourceTypeId, query){
+function syncUrl(clientId, resourceTypeId, query, view){
   try {
     const url = new URL(location.href);
     url.searchParams.set('client', clientId);
+    if (view && view !== 'original') url.searchParams.set('view', view); else url.searchParams.delete('view');
     url.searchParams.delete('doi');   // a repository run clears any single-DOI deep link
     if (resourceTypeId) url.searchParams.set('resource-type', resourceTypeId); else url.searchParams.delete('resource-type');
     url.searchParams.delete('resourceType');   // normalize the legacy alias
@@ -1717,16 +1967,28 @@ function syncUrl(clientId, resourceTypeId, query){
 }
 // score a set of records — shared by run() (which fetches them) and the shared-sample
 // boot path (which receives them from Metadata Connectivity)
-async function analyze(clientId, records, repoTotal, usedRandom, resourceTypeId, query, sharedFrom, singleDoi){
+// view: 'original' (default) · 'enriched' (records ARE the enriched view) · 'compare' (records are
+// original; enrichedRecords is the enriched view of the same DOIs, aligned record for record)
+async function analyze(clientId, records, repoTotal, usedRandom, resourceTypeId, query, sharedFrom, singleDoi, view = 'original', enrichedRecords = null, enrichedMissing = 0){
+  if (view === 'compare' && !(enrichedRecords && enrichedRecords.length === records.length)) view = 'original';
   const meta = await fetchClientMeta(clientId);
-  renderSelection(clientId, meta, records.length, usedRandom, repoTotal, resourceTypeId, query, sharedFrom, singleDoi);
+  const enrichedSet = view === 'enriched' ? records : (view === 'compare' ? enrichedRecords : null);
+  const enrichedCount = enrichedSet ? countEnriched(enrichedSet) : null;
+  const changedCount = view === 'compare' ? countChanged(records, enrichedRecords) : null;
+  renderSelection(clientId, meta, records.length, usedRandom, repoTotal, resourceTypeId, query, sharedFrom, singleDoi, view, enrichedCount, enrichedMissing, changedCount);
   const sampleNote = singleDoi ? `DOI ${singleDoi}` : (usedRandom ? `random sample of ${records.length}` : `${records.length} sequential`);
 
-  setStatus(`Scoring ${SPIRALS.length} use cases over ${records.length} records…`);
+  setStatus(`Scoring ${SPIRALS.length} use cases over ${records.length} records${view === 'enriched' ? ' (enriched view)' : ''}…`);
   setProgress(0);
-  const byCode = await scoreAllSpirals(records, frac => setProgress(frac));
+  const byCode = await scoreAllSpirals(records, frac => setProgress(view === 'compare' ? frac / 2 : frac));
+  let byCodeEnriched = null;
+  if (view === 'compare'){
+    setStatus(`Scoring the enriched view of the same ${records.length} records…`);
+    byCodeEnriched = await scoreAllSpirals(enrichedRecords, frac => setProgress(0.5 + frac / 2));
+  }
   const total = computeTotal(byCode);
-  lastRun = { byCode, total, records, clientId, resourceTypeId, query, random: usedRandom,
+  lastRun = { byCode, byCodeEnriched, total, records, enrichedRecords: view === 'compare' ? enrichedRecords : null,
+              view, enrichedCount, enrichedMissing, changedCount, clientId, resourceTypeId, query, random: usedRandom,
               repoName: (meta && meta.name) ? meta.name : clientId, repoTotal, sharedFrom, singleDoi };
   renderTotal();
   showDetail();
@@ -1735,7 +1997,9 @@ async function analyze(clientId, records, repoTotal, usedRandom, resourceTypeId,
   const cl = $('connectivity-link');
   cl.textContent = 'Share with Metadata Connectivity ↗';
   cl.title = 'Open Metadata Connectivity on these exact records, so both tools measure the same sample';
-  setStatus(`Done — ${sampleNote}${singleDoi ? '' : ` record${records.length===1?'':'s'}`}${sharedFrom ? `, shared from ${sharedFrom}` : ''}, total FAIR index ${fmtPct(total)}.`);
+  const totalNote = view === 'compare' ? `total FAIR index ${fmtPct(total)} original → ${fmtPct(computeTotal(byCodeEnriched))} enriched`
+                  : `total FAIR index ${fmtPct(total)}${view === 'enriched' ? ' (enriched metadata)' : ''}`;
+  setStatus(`Done — ${sampleNote}${singleDoi ? '' : ` record${records.length===1?'':'s'}`}${sharedFrom ? `, shared from ${sharedFrom}` : ''}, ${totalNote}.`);
 }
 // A single DOI can be scored on its own (like Re-Curation Watch) — fetch just that record and
 // analyse it as a one-record sample of its repository.
@@ -1743,11 +2007,12 @@ const isDOI = v => /^(https?:\/\/(dx\.)?doi\.org\/)?10\.\d{4,}\/\S+$/i.test(Stri
 const parseDOI = v => String(v || '').trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, '');
 async function runSingleDoi(doi){
   closeAutocomplete();
-  try { const u = new URL(location.href); u.searchParams.set('doi', doi); ['client','resource-type','resourceType','query','max','random','input'].forEach(k => u.searchParams.delete(k)); history.replaceState({}, '', u); } catch (e){ /* non-fatal */ }
+  const view = currentView();
+  try { const u = new URL(location.href); u.searchParams.set('doi', doi); ['client','resource-type','resourceType','query','max','random','input'].forEach(k => u.searchParams.delete(k)); if (view !== 'original') u.searchParams.set('view', view); else u.searchParams.delete('view'); history.replaceState({}, '', u); } catch (e){ /* non-fatal */ }
   $('repo-go').disabled = true; startTips();
   try {
     setStatus('Fetching one DOI…'); setProgressIndeterminate();
-    const apiUrl = `${API_BASE}/dois/${encodeURIComponent(doi)}?affiliation=true&publisher=true`;   // objects, not strings — scoring needs them
+    const apiUrl = `${API_BASE}/dois/${encodeURIComponent(doi)}?affiliation=true&publisher=true${view === 'enriched' ? '&enriched=true' : ''}`;   // objects, not strings — scoring needs them
     showApiUrl(apiUrl, 1, false);
     const res = await fetch(apiUrl);
     if (!res.ok) throw new Error(res.status === 404 ? `DOI not found: ${doi}` : `DataCite returned ${res.status} for ${doi}`);
@@ -1760,7 +2025,13 @@ async function runSingleDoi(doi){
       $('connectivity-link').href = 'metadataConnectivity.html?client=' + encodeURIComponent(clientId);
       $('history-link').href = historyHref(clientId, '', '');
     }
-    await analyze(clientId, [rec], null, false, '', '', null, doi);   // repoTotal null → show the repo's real DOI count
+    let enrichedRecords = null;
+    if (view === 'compare'){   // the same DOI in DataCite's enriched view; fall back to the original if that fails
+      try { const er = await fetch(`${API_BASE}/dois/${encodeURIComponent(doi)}?affiliation=true&publisher=true&enriched=true`);
+            if (er.ok){ const ej = await er.json(); if (ej.data && ej.data.attributes) enrichedRecords = [ej.data]; } } catch (e){ /* fall back below */ }
+      if (!enrichedRecords) enrichedRecords = [rec];
+    }
+    await analyze(clientId, [rec], null, false, '', '', null, doi, view, enrichedRecords, 0);   // repoTotal null → show the repo's real DOI count
   } catch (e){ console.error(e); hideProgress(); setStatus(e.message || String(e), true); }
   finally { stopTips(); $('repo-go').disabled = false; }
 }
@@ -1779,18 +2050,27 @@ async function run(){
   const random = $('random').checked;
   const resourceTypeId = $('resource-type').value;
   const query = $('query-input').value.trim();
+  const view = currentView();
   $('rcw-link').href = rcwHref(clientId);                                                   // carry repo to Re-Curation Watch
   $('activity-link').href = 'repo-activity.html?client=' + encodeURIComponent(clientId);   // carry repo to the activity app
   $('connectivity-link').href = 'metadataConnectivity.html?client=' + encodeURIComponent(clientId);
   $('history-link').href = historyHref(clientId, resourceTypeId, query);                    // carry repo + filters to Repository History
-  syncUrl(clientId, resourceTypeId, query);
+  syncUrl(clientId, resourceTypeId, query, view);
   closeAutocomplete();
   $('repo-go').disabled = true;
   startTips();
   try {
-    const { records, repoTotal, random: usedRandom } = await fetchRepo(clientId, cap, random, resourceTypeId, query);
+    // Enriched: ask for the enriched view in the sample fetch itself. Compare: fetch the sample as
+    // usual, then the enriched view of exactly those DOIs, so both scores sit on the same records.
+    const { records, repoTotal, random: usedRandom } = await fetchRepo(clientId, cap, random, resourceTypeId, query, view === 'enriched');
     if (!records.length){ hideProgress(); setStatus('No records returned for that selection.', true); return; }
-    await analyze(clientId, records, repoTotal, usedRandom, resourceTypeId, query);
+    let enrichedRecords = null, enrichedMissing = 0;
+    if (view === 'compare'){
+      const rv = await resolveView('compare', records);
+      enrichedRecords = rv.enrichedRecords; enrichedMissing = rv.enrichedMissing;
+      $('apiurl').insertAdjacentHTML('beforeend', ` · + the enriched view of the same DOIs: <code>query=id:(…)&amp;enriched=true</code>, ${Math.ceil(records.length / 100)} request${records.length > 100 ? 's' : ''} of up to 100 DOIs`);
+    }
+    await analyze(clientId, records, repoTotal, usedRandom, resourceTypeId, query, undefined, undefined, view, enrichedRecords, enrichedMissing);
   } catch (e){
     console.error(e);
     hideProgress();
@@ -1919,6 +2199,7 @@ $('connectivity-link').addEventListener('click', ev => {
   const l = lastRun;
   shareSampleOpen('metadataConnectivity.html', 'metadata-connectivity-input',
     { source: 'completeness', sharedFrom: l.sharedFrom,   // carry the original provenance (e.g. Repository History · registered 2019) through the chain
+      view: l.view === 'enriched' ? 'enriched' : 'original',   // in Compare the shared records are the original view
       records: l.records, clientId: l.clientId, repoName: l.repoName, repoTotal: l.repoTotal,
       random: l.random, resourceTypeId: l.resourceTypeId, query: l.query, singleDoi: l.singleDoi },
     'metadataConnectivity.html?client=' + encodeURIComponent(l.clientId)
@@ -1937,6 +2218,7 @@ const COMPLETENESS_TIPS = [
   { label: 'Relations', text: '<strong>relatedIdentifiers</strong> — Cites, IsPartOf, IsSupplementTo … — turn isolated records into a connected network. See the DataCite Relations use case.', link: 'https://support.datacite.org/docs/connecting-to-works' },
   { label: 'In your browser', text: 'Every score is computed <strong>in your browser</strong> with the same jq queries Metadata Game Changers uses — nothing is uploaded or stored.', link: 'https://metadatagamechangers.com' },
   { label: 'Retrieve ROR subset', text: 'To Retrieve records <strong>associated with an organization</strong> from a repository put quotes around the "ROR" in the query.', link: 'https://support.datacite.org/docs/queries' },
+  { label: 'Enriched metadata', text: 'Set <strong>Metadata</strong> to <strong>Compare</strong> to score the same records as deposited and with DataCite’s <strong>enrichments</strong> applied — the gain shows what enrichment adds to each concept.', link: 'https://support.datacite.org/docs/metadata-enrichments' },
 ];
 let tipTimer = null, tipDelay = null, tipIndex = 0;
 function renderTip(){
@@ -1990,6 +2272,8 @@ whenJqReady().then(async ()=>{
     //   localStorage 'metadata-completeness-input', consumed on read), so both tools measure
     //   the same sample; a reload re-fetches an equivalent selection via the URL parameters.
     const params = new URLSearchParams(location.search);
+    const viewParam = params.get('view');   // ?view=enriched|compare (original is the default)
+    if (viewParam && VIEW_LABEL[viewParam]) $('metadata-view').value = viewParam;
     let shared = null;
     if (params.get('input') === 'stored'){
       shared = await mailboxTake('metadata-completeness-input');   // localStorage or IndexedDB, consumed on read
@@ -2006,11 +2290,17 @@ whenJqReady().then(async ()=>{
       $('activity-link').href = 'repo-activity.html?client=' + encodeURIComponent(s.clientId);
       $('connectivity-link').href = 'metadataConnectivity.html?client=' + encodeURIComponent(s.clientId);
       $('history-link').href = historyHref(s.clientId, s.resourceTypeId || '', s.query || '');
-      syncUrl(s.clientId, s.resourceTypeId || '', s.query || '');
+      // a sender may hand over records that are already DataCite's enriched view
+      let view = currentView();
+      if (s.view === 'enriched'){ view = 'enriched'; $('metadata-view').value = 'enriched'; }
+      syncUrl(s.clientId, s.resourceTypeId || '', s.query || '', view);
       (async () => {
         $('repo-go').disabled = true;
         startTips();
-        try { await analyze(s.clientId, s.records, s.repoTotal, !!s.random, s.resourceTypeId || '', s.query || '', s.sharedFrom || 'Metadata Connectivity', s.singleDoi); }
+        try {
+          const rv = (s.view === 'enriched') ? { records: s.records, enrichedRecords: null, enrichedMissing: 0 } : await resolveView(view, s.records);
+          await analyze(s.clientId, rv.records, s.repoTotal, !!s.random, s.resourceTypeId || '', s.query || '', s.sharedFrom || 'Metadata Connectivity', s.singleDoi, view, rv.enrichedRecords, rv.enrichedMissing);
+        }
         catch (e){ console.error(e); hideProgress(); setStatus(e.message || String(e), true); }
         finally { stopTips(); $('repo-go').disabled = false; }
       })();
