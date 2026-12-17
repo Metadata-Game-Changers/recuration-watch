@@ -62,6 +62,10 @@
   "Retrieve ROR subset": {
    "label": "Subconjunto por ROR",
    "text": "Para recuperar de un repositorio los registros <strong>asociados a una organización</strong>, ponga el \"ROR\" entre comillas en la consulta."
+  },
+  "Enriched metadata": {
+   "label": "Metadatos enriquecidos",
+   "text": "Pon <strong>Metadatos</strong> en <strong>Comparar</strong> para puntuar los mismos registros tal como se depositaron y con los <strong>enriquecimientos</strong> de DataCite aplicados — la ganancia muestra lo que el enriquecimiento aporta a cada concepto."
   }
  },
  "metadataConnectivity.html": {

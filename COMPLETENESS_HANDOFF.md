@@ -88,6 +88,8 @@ Equivalent to the pooled mean of all 61 concept completeness values.
 | Repository name + DOI count | `GET /clients/{id}` |
 | DOIs (newest-first) | `GET /dois?client-id={id}&page[size]={min(1000,cap)}&page[number]=N&sort=-updated&affiliation=true&publisher=true` |
 | DOIs (random sample) | `GET /dois?client-id={id}&page[size]={min(1000,cap)}&affiliation=true&publisher=true&random=true&disable-facets=true` |
+| Enriched view (Metadata = Enriched) | any of the above `+ &enriched=true` — DataCite applies its [metadata enrichments](https://support.datacite.org/docs/metadata-enrichments) on the fly; the deposited record is unchanged |
+| Enriched view of known DOIs (Metadata = Compare, shared samples) | `GET /dois?query=id:("doi1" OR "doi2" …)&page[size]=100&enriched=true&affiliation=true&publisher=true&disable-facets=true` — batches of 100; `ids=` + `enriched=true` is rejected with HTTP 400 |
 
 Records are wrapped as `{data: allRecords}` before scoring (matches `get_spiral_data` line ~2423).
 
