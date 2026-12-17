@@ -2186,10 +2186,10 @@ async function mailboxTake(key){
 // Open a sibling tool on the current sample. localStorage for small samples; on overflow, open the
 // tab synchronously (inside the click gesture, so it isn't popup-blocked) and stream the records
 // through IndexedDB, redirecting to the re-fetch fallback only if no storage works.
-function shareSampleOpen(page, key, payload, fallbackUrl){
-  try { localStorage.removeItem(key); localStorage.setItem(key, JSON.stringify(payload)); window.open(page + '?input=stored', '_blank', 'noopener'); return; }
+function shareSampleOpen(page, key, payload, fallbackUrl, qs = ''){
+  try { localStorage.removeItem(key); localStorage.setItem(key, JSON.stringify(payload)); window.open(page + '?input=stored' + qs, '_blank', 'noopener'); return; }
   catch (e){ /* too big for localStorage — IndexedDB */ }
-  const w = window.open(page + '?input=stored', '_blank');
+  const w = window.open(page + '?input=stored' + qs, '_blank');
   mailboxPutIdb(key, payload).then(ok => { if (!ok && w){ try { w.location = fallbackUrl; } catch (e){} } })
     .catch(() => { if (w){ try { w.location = fallbackUrl; } catch (e){} } });
 }
@@ -2205,7 +2205,9 @@ $('connectivity-link').addEventListener('click', ev => {
     'metadataConnectivity.html?client=' + encodeURIComponent(l.clientId)
       + (l.resourceTypeId ? '&resource-type=' + encodeURIComponent(l.resourceTypeId) : '')
       + (l.query ? '&query=' + encodeURIComponent(l.query) : '')
-      + '&max=' + l.records.length + (l.random ? '' : '&random=0'));
+      + '&max=' + l.records.length + (l.random ? '' : '&random=0')
+      + (l.view && l.view !== 'original' ? '&view=' + l.view : ''),
+    l.view === 'compare' ? '&view=compare' : '');   // Compare: the receiver fetches the enriched view of the same DOIs
 });
 /* ---------- loading tips (shown while the engine loads / records fetch / scoring runs) ---------- */
 const COMPLETENESS_TIPS = [
