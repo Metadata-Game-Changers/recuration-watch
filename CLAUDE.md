@@ -19,7 +19,11 @@ self-contained HTML file with inline CSS + vanilla JS — no framework, no bundl
 - `metadataConnectivity.html` — **Metadata Connectivity**: measures identifier connectivity
   (ORCID/ROR/funder/publisher/rights identifiers) for a DataCite repository; bar drill-downs
   hand names identified < 100% to the retrievers (affiliations/funders/publishers → ROR
-  Retriever, people → ORCID Retriever).
+  Retriever, people → ORCID Retriever). Same **Metadata view** as Completeness
+  (`?view=original|enriched|compare`, same fetch helpers): Compare draws an original and an
+  enriched bar per connector with the gain; drill-downs mark identifiers that exist only in the
+  enriched view, and the retriever handoffs send only what is still unidentified after
+  enrichment.
 - `rorRetriever.html` — **ROR Retriever**: browser port of `RORRetriever.py`
   (Metadata-Game-Changers/RORRetriever) — matches affiliation strings via the ROR affiliation
   API. Keep the core affiliation-strategy logic (chosen/`--noacronyms`/`--max` semantics, TSV
