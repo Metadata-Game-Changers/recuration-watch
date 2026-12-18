@@ -94,7 +94,11 @@ self-contained HTML file with inline CSS + vanilla JS — no framework, no bundl
   quick wins). Connectors mirror the web bars — per person type: ORCID, affiliation presence,
   affiliation ROR — then funder ids, and (DataCite only) publisher ROR and rights.
   `--registry datacite|crossref` (inferred from
-  the flags); `--era` is Crossref-only. Resumable like `comparePrepConnectivity.py`. Reuses
+  the flags); `--era` is Crossref-only. `--view original|enriched|compare` (DataCite only) mirrors
+  the web Metadata view — Compare re-fetches the same DOIs enriched (`query=id:(…)&enriched=true`,
+  batches of 100) and writes an original and an enriched block per target; `Metadata_View` and
+  `Enriched_Records` columns, resume key includes the view. Polite pool via `CROSSREF_MAILTO` /
+  `--mailto` (not hardcoded). Resumable like `comparePrepConnectivity.py`. Reuses
   the DataCite sampling from metrics-watch's `scoreRepository.py` and the Crossref sampling /
   `crToRecord` shape from the pages — keep the normalizers faithful to those.
 - `plotConnectivity.py` — plots the `batchConnectivity.py` CSV as stacked
@@ -102,7 +106,8 @@ self-contained HTML file with inline CSS + vanilla JS — no framework, no bundl
   `--institution TARGET` (all connectors for one target) and `--connector NAME` (one connector
   across all targets, ranked best-at-bottom), plus `--all-institutions` / `--all-connectors`
   loops. Bars are the distinct-entity distribution as a percent; `--era` selects when the CSV
-  holds several.
+  holds several; `--view original|enriched` likewise when the CSV came from a Compare run
+  (enriched figures get an `_enriched` suffix).
 - `batchCrossrefCompleteness.py` — batch companion to `crossrefCompleteness.html` (stdlib +
   a local `jq` binary). For a list of journals (ISSN) / members / RORs (`--issn`/`--member`/
   `--ror`/`--file`) it samples works exactly as the page does, ports `crToRecord` to Python,
