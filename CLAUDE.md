@@ -24,6 +24,11 @@ self-contained HTML file with inline CSS + vanilla JS — no framework, no bundl
   enriched bar per connector with the gain; drill-downs mark identifiers that exist only in the
   enriched view, and the retriever handoffs send only what is still unidentified after
   enrichment.
+- `enrichedMetadata.html` — **Enriched Metadata**: the local "About enriched metadata" page the two
+  tools' hero links open — what the Original / Enriched / Compare view does, the caveats (accuracy ≠
+  FAIRness, listed ≠ applied, random vs sequential samples, view not record, uneven coverage, separate
+  series), a table of enrichments seen so far, and a prominent link to DataCite's own page. Update it
+  when the enrichment program or the tools' view behaviour changes.
 - `rorRetriever.html` — **ROR Retriever**: browser port of `RORRetriever.py`
   (Metadata-Game-Changers/RORRetriever) — matches affiliation strings via the ROR affiliation
   API. Keep the core affiliation-strategy logic (chosen/`--noacronyms`/`--max` semantics, TSV
