@@ -134,7 +134,19 @@
     how a number should be read.</p>
 
   <div class="caveat">
-    <h4><span>1</span>More accurate is not always more FAIR</h4>
+    <h4><span>1</span>Matching is hard!</h4>
+    <p>Matching affiliation strings and organization names is hard. Many experienced people in
+      the global scholarly community have been working on this for a long time and many improvement have been made,
+      but errors still happen. Metadata quality is made up of many components, including completeness, connectivity, accuracy
+      and many others. We focus on completeness and connectivity because they can be easily measured and there is still plenty
+      of room for improvement. Accuracy is another thing. New content added by the enrichment process can be incorrect and we still
+      measure improved completeness. These tools include some aids for looking at some content and we hope they are helpful, 
+      but keep your eyes open!
+    </p>
+  </div>
+
+  <div class="caveat">
+    <h4><span>2</span>More accurate is not always more FAIR</h4>
     <p>Some enrichments improve the <em>accuracy</em> of the metadata without touching anything the use cases
       measure. The clearest example is the resource type: DataCite enriches <code>resourceTypeGeneral</code> from
       <em>Text</em> to <em>Book</em> for a book. That is a real improvement — but the use cases ask whether a resource
@@ -148,7 +160,7 @@
   </div>
 
   <div class="caveat">
-    <h4><span>2</span>An enrichment record is not always implemented (applied) in the enriched metadata.</h4>
+    <h4><span>3</span>An enrichment record is not always implemented (applied) in the enriched metadata.</h4>
     <p>DataCite keeps an enrichment record for every change it made, but it <b>skips</b> the enrichment when
       the repository has edited the targeted field since the enrichment was made (the repository's newer value
       wins). The record still lists the enrichment. So the tools count two things:
@@ -161,7 +173,7 @@
   </div>
 
   <div class="caveat amber">
-    <h4><span>3</span>Sampling matters — prefer random samples</h4>
+    <h4><span>4</span>Sampling matters — prefer random samples</h4>
     <p>The DataCite API lists a repository <b>most-recently-updated first</b>, and records a repository has just
       re-saved carry <b>no enrichment records</b> in the API. A <em>sequential</em> sample of a busy repository is
       therefore its freshest records and can look entirely unenriched, while a <em>random</em> sample of the same
@@ -171,7 +183,7 @@
   </div>
 
   <div class="caveat">
-    <h4><span>4</span>The enriched view is a <b>view</b> — the deposited record is unchanged</h4>
+    <h4><span>5</span>The enriched view is a <b>view</b> — the deposited record is unchanged</h4>
     <p>Enrichments live beside the record and are applied only when a client asks for them. Anyone who reads the
       metadata without <code>enriched=true</code> — and every system that already harvested it — sees the deposited
       version. The enriched scores show what the metadata <em>could</em> be; they do not mean the repository's
@@ -182,7 +194,7 @@
   </div>
 
   <div class="caveat">
-    <h4><span>5</span>Coverage is uneven and will move</h4>
+    <h4><span>6</span>Coverage is uneven and will move</h4>
     <p>Enrichment runs in batches and by source, so coverage differs enormously between repositories: many have no
       enrichment records yet, some have them on nearly every record, and new batches appear without notice. A
       repository's enriched score is a snapshot of DataCite's progress. Do
@@ -190,7 +202,7 @@
   </div>
 
   <div class="caveat">
-    <h4><span>6</span>Enriched scores are a separate series</h4>
+    <h4><span>7</span>Enriched scores are a separate series</h4>
     <p>Because the enriched view can change at any time, it is not folded into the history. Repository History and
       the trend pages score the original view only, and the batch scorer keeps enriched and compare runs in their
       own series (<code>&lt;client&gt;_enriched</code>, <code>&lt;client&gt;_compare</code>). Compare an enriched score with
@@ -198,7 +210,7 @@
   </div>
 
   <div class="caveat">
-    <h4><span>7</span>Small technical limits</h4>
+    <h4><span>8</span>Small technical limits</h4>
     <p>Compare fetches every DOI twice, so it takes roughly twice as long and makes twice the API calls (about one to
       two seconds more per hundred DOIs). The enriched view cannot be requested by DOI list (<code>ids=</code>
       rejects <code>enriched=true</code>), so the tools re-fetch the sample as a query on the id field in batches of
