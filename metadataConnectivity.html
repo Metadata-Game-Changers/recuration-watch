@@ -507,7 +507,7 @@ async function fetchClientMeta(clientId){
     return { name: j.data?.attributes?.name ?? clientId, doiCount: j.data?.attributes?.doiCount ?? null };
   } catch { return null; }
 }
-function renderSelection(clientId, meta, recordCount, random, repoTotal, resourceTypeId, query, sharedFrom, singleDoi, view, enrichedCount, enrichedMissing, changedCount){
+function renderSelection(clientId, meta, recordCount, random, repoTotal, resourceTypeId, query, sharedFrom, singleDoi, view, enrichedCount, enrichedMissing, changedCount, changedFields){
   $('sel-summary').style.display = '';
   const name = (meta && meta.name) ? meta.name : (clientId || 'DOI');
   $('sel-repo').innerHTML = `${escHtml(name)}<span class="sel-id">${escHtml(clientId)}</span>`;
@@ -530,10 +530,21 @@ function renderSelection(clientId, meta, recordCount, random, repoTotal, resourc
     vb.textContent = view === 'compare' ? 'Original vs enriched' : 'Enriched metadata';
     vb.style.display = '';
     const bits = [];
-    if (enrichedCount != null) bits.push(`${enrichedCount.toLocaleString()} of ${recordCount.toLocaleString()} record${recordCount===1?'':'s'} ${recordCount===1?'has':'have'} enrichment records`);
-    if (changedCount != null) bits.push(changedCount === enrichedCount
-      ? `all applied`
-      : `${changedCount.toLocaleString()} actually changed by them${changedCount < (enrichedCount || 0) ? ' (DataCite skips an enrichment once the record has been edited after it was made)' : ''}`);
+    if (enrichedCount === 0 && !changedCount){
+      // nothing to compare: say so plainly instead of "0 of N … all applied"
+      bits.push(`no record has enrichment records${changedCount != null ? ' — the enriched view is identical to the original' : ''}`
+        // the API lists a repository most-recently-updated first, and records the repository has just
+        // re-saved carry no enrichment records (yet), so a sequential sample of a busy repository can
+        // look unenriched while a random one is not
+        + (!random && !singleDoi && repo != null && repo > recordCount ? ' (a sequential sample is the most recently updated records — try a random sample)' : ''));
+    } else {
+      if (enrichedCount != null) bits.push(`${enrichedCount.toLocaleString()} of ${recordCount.toLocaleString()} record${recordCount===1?'':'s'} ${recordCount===1?'has':'have'} enrichment records`);
+      if (changedCount != null) bits.push(changedCount === enrichedCount
+        ? `all applied`
+        : `${changedCount.toLocaleString()} actually changed by them${changedCount < (enrichedCount || 0) ? ' (DataCite skips an enrichment once the record has been edited after it was made)' : ''}`);
+      const ft = changedFieldsText(changedFields);
+      if (ft) bits.push(`changed: ${ft}`);   // what the enrichments touched — explains an unchanged score
+    }
     if (enrichedMissing) bits.push(`${enrichedMissing.toLocaleString()} not returned enriched — original used`);
     sv.textContent = bits.join(' · ');
     sv.style.display = bits.length ? '' : 'none';
@@ -558,13 +569,31 @@ function canonAttrs(x){
   if (x && typeof x === 'object'){ const o = {}; for (const k of Object.keys(x).sort()){ if (k !== 'contentUrl') o[k] = canonAttrs(x[k]); } return o; }
   return x;
 }
-function countChanged(records, enrichedRecords){
-  let n = 0;
+// …and WHICH attributes they changed, so a Compare run says what was enriched. ethz.tma, for
+// example, has enrichment records on nearly every record yet every score is unchanged: the only
+// enrichment refines the resource type Text → Book, which no use case scores.
+// Returns { count: records that differ, fields: { attribute: records in which it differs } }.
+const ENRICHED_FIELD_LABEL = { types: 'resource type', creators: 'creators', contributors: 'contributors', fundingReferences: 'funders',
+  publisher: 'publisher', rightsList: 'rights', relatedIdentifiers: 'related identifiers', subjects: 'subjects' };
+function changedSummary(records, enrichedRecords){
+  let count = 0; const fields = {};
   for (let i = 0; i < records.length; i++){
     const a = records[i], b = enrichedRecords[i];
-    if (a !== b && JSON.stringify(canonAttrs(a.attributes)) !== JSON.stringify(canonAttrs(b.attributes))) n++;
+    if (a === b) continue;
+    const ca = canonAttrs(a.attributes), cb = canonAttrs(b.attributes);
+    let hit = false;
+    for (const k of new Set([...Object.keys(ca), ...Object.keys(cb)])){
+      if (JSON.stringify(ca[k]) !== JSON.stringify(cb[k])){ fields[k] = (fields[k] || 0) + 1; hit = true; }
+    }
+    if (hit) count++;
   }
-  return n;
+  return { count, fields };
+}
+function countChanged(records, enrichedRecords){ return changedSummary(records, enrichedRecords).count; }
+// "resource type (194), funders (3)" — for the selection strip and the reports
+function changedFieldsText(fields){
+  if (!fields) return '';
+  return Object.entries(fields).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${ENRICHED_FIELD_LABEL[k] || k} (${n.toLocaleString()})`).join(', ');
 }
 async function fetchEnrichedForIds(ids, onProgress){
   const out = new Map();
@@ -1031,6 +1060,7 @@ function buildConnReport(){
   const repoExtra = {};
   if (lastRun.enrichedCount != null) repoExtra.enrichedRecords = lastRun.enrichedCount;   // records DataCite lists enrichment records for
   if (lastRun.changedCount != null) repoExtra.changedRecords = lastRun.changedCount;      // Compare: records whose enriched view really differs
+  if (lastRun.changedFields) repoExtra.changedFields = lastRun.changedFields;             // Compare: { attribute: records in which it differs }
   if (lastRun.enrichedMissing) repoExtra.enrichedMissing = lastRun.enrichedMissing;
   return {
     repository: {
@@ -1114,7 +1144,7 @@ function buildConnReportHtml(){
     </section>`;
   };
   const viewLine = lastRun.view && lastRun.view !== 'original'
-    ? `<div class="meta-row"><b>Metadata view — ${escHtml(VIEW_LABEL[lastRun.view])}</b>: ${compare ? 'each connector as deposited, then with DataCite\'s metadata enrichments applied to the same records; counts in the tables are from the enriched view' : 'DataCite\'s metadata enrichments applied to the records on the fly; the deposited metadata is unchanged'}${lastRun.enrichedCount != null ? ` · ${lastRun.enrichedCount.toLocaleString()} of ${analyzed.toLocaleString()} records have enrichment records` : ''}${lastRun.changedCount != null ? `, ${lastRun.changedCount.toLocaleString()} actually changed` : ''}</div>`
+    ? `<div class="meta-row"><b>Metadata view — ${escHtml(VIEW_LABEL[lastRun.view])}</b>: ${compare ? 'each connector as deposited, then with DataCite\'s metadata enrichments applied to the same records; counts in the tables are from the enriched view' : 'DataCite\'s metadata enrichments applied to the records on the fly; the deposited metadata is unchanged'}${lastRun.enrichedCount != null ? ` · ${lastRun.enrichedCount.toLocaleString()} of ${analyzed.toLocaleString()} records have enrichment records` : ''}${lastRun.changedCount != null ? `, ${lastRun.changedCount.toLocaleString()} actually changed` : ''}${changedFieldsText(lastRun.changedFields) ? ` — changed: ${escHtml(changedFieldsText(lastRun.changedFields))}` : ''}</div>`
     : '';
   const filterParts = [];
   if (lastRun.resourceTypeId) filterParts.push(`resource type: <b>${escHtml(lastRun.resourceTypeId)}</b>`);
@@ -1991,13 +2021,14 @@ async function analyze(clientId, records, repoTotal, usedRandom, resourceTypeId,
   if (view !== 'compare') enrichedRecords = null;
   const enrichedSet = view === 'enriched' ? records : enrichedRecords;
   const enrichedCount = enrichedSet ? countEnriched(enrichedSet) : null;
-  const changedCount = enrichedRecords ? countChanged(records, enrichedRecords) : null;
-  renderSelection(clientId, meta, records.length, usedRandom, repoTotal, resourceTypeId, query, sharedFrom, singleDoi, view, enrichedCount, enrichedMissing, changedCount);
+  const changed = enrichedRecords ? changedSummary(records, enrichedRecords) : null;
+  const changedCount = changed ? changed.count : null, changedFields = changed ? changed.fields : null;
+  renderSelection(clientId, meta, records.length, usedRandom, repoTotal, resourceTypeId, query, sharedFrom, singleDoi, view, enrichedCount, enrichedMissing, changedCount, changedFields);
   setStatus('Computing connectivity…');
   const results = computeConnectivity(records);
   const resultsEnriched = enrichedRecords ? computeConnectivity(enrichedRecords) : null;
   lastRun = { records, clientId, resourceTypeId, query, repoName: (meta && meta.name) ? meta.name : clientId, results, repoTotal, random: usedRandom, sharedFrom, singleDoi,
-              view, enrichedRecords, resultsEnriched, enrichedCount, enrichedMissing, changedCount };
+              view, enrichedRecords, resultsEnriched, enrichedCount, enrichedMissing, changedCount, changedFields };
   $('conn-card').style.display = '';
   renderConnectivity(results, resultsEnriched);
   renderDuplicates();
