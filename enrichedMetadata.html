@@ -93,32 +93,33 @@
 <div class="wrap">
   <div class="about-intro">
     <h2>What is enriched metadata?</h2>
-    <p>DataCite has begun to <b>enrich</b> the metadata that repositories deposit: it adds information the
-      repository left out — most often a <a href="https://ror.org" target="_blank" rel="noopener">ROR</a> identifier for an
-      affiliation or a funder that was given only as a name — and refines values that were too general, such as a
-      resource type. The deposited record is <em>not</em> changed. The enrichments are kept beside it and applied on
+    <p>DataCite and <a href="https://www.cometadata.org/" target="_blank" rel="noopener">COMET</a> have begun to <b>enrich</b> the metadata that repositories deposit:
+      adding new information - most often a <a href="https://ror.org" target="_blank" rel="noopener">ROR</a> identifier for an
+      affiliation or a funder that was given only as a name — and refining values that were too general, such as a
+      resource type. As of December 2026, almost 14 million records in just over 2000 repositories have been enriched.
+      The deposited records are <em>not</em> changed. The enrichments are kept in a separate layer and applied on
       the fly when a client asks for the <b>enriched view</b> of a record (the API parameter <code>enriched=true</code>).
-      DataCite describes the program, the sources it uses, and the fields it touches on its own page:</p>
+      DataCite describes the program, the sources it uses, and the fields it touches:</p>
     <p><a class="dc-link" href="https://support.datacite.org/docs/metadata-enrichments" target="_blank" rel="noopener">DataCite — Metadata Enrichments ↗</a></p>
-    <p>This page explains how the Metadata Game Changers tools use the enriched view and, above all, the
+    <p>This page explains how the Metadata Game Changers tools support the enriched view and, above all, the
       <b>caveats</b> you should keep in mind when reading the results. Metadata enrichment is a DataCite feature
       <b>still in development</b>: what is enriched, how many records are covered, and how the API behaves can all
-      change, and this page will change with it.</p>
+      change, and these tools will change with it.</p>
   </div>
 
-  <h3 class="about-h3">The Metadata view in the tools</h3>
+  <h3 class="about-h3">The Metadata view</h3>
   <p class="about-sub"><a href="completeness.html" target="_blank" rel="noopener">Metadata Completeness</a> and
     <a href="metadataConnectivity.html" target="_blank" rel="noopener">Metadata Connectivity</a> have a <b>Metadata</b>
     select beside the repository search (also <code>?view=original|enriched|compare</code> in the address). The batch
     companions (<code>scoreRepository.py</code> in metrics-watch, <code>batchConnectivity.py</code>) take the same
-    choice as <code>--view</code>. A shared sample keeps its view when it travels between the two tools.</p>
+    choice as <code>--view</code>. A shared sample keeps this view when it travels between the two tools.</p>
   <div class="views">
     <div class="view"><b>Original</b>The records as the repository deposited them. The default, and the only view
       the history tools and the trend series use, so scores stay comparable over time.</div>
     <div class="view"><b>Enriched</b>The same sample fetched with <code>enriched=true</code>: DataCite's enrichments
       applied before anything is scored. A purple <em>Enriched metadata</em> badge marks the run.</div>
     <div class="view"><b>Compare</b>The sample as deposited <em>and</em> the enriched view of the very same DOIs,
-      both scored. Every score shows original → enriched and the gain; Connectivity draws a pair of bars per
+      both scored. Every score shows original → enriched and the change; Connectivity draws a pair of bars per
       connector. The retriever hand-offs send only what is <em>still</em> unidentified after enrichment.</div>
   </div>
   <p class="about-sub">In the Enriched and Compare views the selection strip reports how many of the analyzed records
@@ -128,29 +129,33 @@
     <code>changedRecords</code>, <code>changedFields</code>).</p>
 
   <h3 class="about-h3">Caveats</h3>
-  <p class="about-sub">Each of these came out of running the tools against real repositories in December 2026. They are
-    not criticisms of the program — enrichment is a welcome step — but they change how a number should be read.</p>
+  <p class="about-sub">Each of these came up while using the tools against real repositories in December 2026. 
+    Hopefully they contribute to our understanding of these new capabilities as they help us understand current limitations and
+    how a number should be read.</p>
 
   <div class="caveat">
     <h4><span>1</span>More accurate is not always more FAIR</h4>
     <p>Some enrichments improve the <em>accuracy</em> of the metadata without touching anything the use cases
-      measure. The clearest example is the resource type: DataCite refines <code>resourceTypeGeneral</code> from
+      measure. The clearest example is the resource type: DataCite enriches <code>resourceTypeGeneral</code> from
       <em>Text</em> to <em>Book</em> for a book. That is a real improvement — but the use cases ask whether a resource
-      type is <em>present</em>, and it was present before. A repository can have enrichment records on nearly every
+      type is <em>present</em>, and, in this case, it is already present in the original metadata so no FAIRness change. 
+      A repository can have enrichments on nearly every
       record and show exactly the same completeness and connectivity in both views.</p>
-    <p>That is why the strip names the fields that changed. <span class="strip">changed: resource type (195)</span>
-      with no gain anywhere is a consistent result, not a failure. Identifier enrichments (RORs on affiliations and
-      funders) are the ones that move the scores — strongly in Connectivity, modestly in Completeness.</p>
+    <p>That is why the strip shows the fields that changed, i.e. <span class="strip">changed: resource type (195)</span>
+      with no completeness gain anywhere is a consistent result. Identifier enrichments (RORs on affiliations and
+      funders) are the ones that move the scores — most strongly in Connectivity but also in Completeness for some use cases. 
+      Typically the Identifiers use case shows the largest improvements because of new RORs.</p>
   </div>
 
   <div class="caveat">
-    <h4><span>2</span>An enrichment record is not always applied</h4>
-    <p>DataCite keeps an enrichment record for every change it worked out, but it <b>skips</b> the enrichment when
+    <h4><span>2</span>An enrichment record is not always implemented (applied) in the enriched metadata.</h4>
+    <p>DataCite keeps an enrichment record for every change it made, but it <b>skips</b> the enrichment when
       the repository has edited the targeted field since the enrichment was made (the repository's newer value
       wins). The record still lists the enrichment. So the tools count two things:
       <em>records that have enrichment records</em> and <em>records that actually changed</em>. When the second is
       smaller, the strip says so:</p>
-    <p><span class="strip">19 of 200 records have enrichment records · 4 actually changed by them (DataCite skips an enrichment once the record has been edited after it was made)</span></p>
+    <p><span class="strip">19 of 200 records have enrichment records · 4 actually changed by them (DataCite skips an enrichment if 
+      the record has been edited after the enrichment was made)</span></p>
     <p>A typical case: an enrichment that normalised an affiliation identifier scheme was overtaken when the
       repository re-deposited the records with the correct scheme itself.</p>
   </div>
@@ -162,26 +167,26 @@
       therefore its freshest records and can look entirely unenriched, while a <em>random</em> sample of the same
       repository is almost fully enriched. For DataverseNO on one day: the latest 100 records, none enriched; a random
       100, 96 enriched. When a sequential sample finds nothing the strip suggests a random sample. For any question
-      about enrichment, tick <b>Random sample</b>.</p>
+      about enrichment, select <b>Random sample</b>.</p>
   </div>
 
   <div class="caveat">
-    <h4><span>4</span>The enriched view is a view — the deposited record is unchanged</h4>
+    <h4><span>4</span>The enriched view is a <b>view</b> — the deposited record is unchanged</h4>
     <p>Enrichments live beside the record and are applied only when a client asks for them. Anyone who reads the
       metadata without <code>enriched=true</code> — and every system that already harvested it — sees the deposited
       version. The enriched scores show what the metadata <em>could</em> be; they do not mean the repository's
       records have improved. The durable fix is still <b>re-curation</b>: use the enriched view to see which
       affiliations and funders DataCite could identify, then add those identifiers to the records themselves. In
       Compare, the ROR and ORCID Retriever hand-offs already leave out what DataCite has identified, so they send
-      only the remainder.</p>
+      only the remainder, i.e. un-enriched data.</p>
   </div>
 
   <div class="caveat">
     <h4><span>5</span>Coverage is uneven and will move</h4>
     <p>Enrichment runs in batches and by source, so coverage differs enormously between repositories: many have no
       enrichment records yet, some have them on nearly every record, and new batches appear without notice. A
-      repository's enriched score is a snapshot of DataCite's progress as much as of the repository's metadata. Do
-      not read "no enrichments" as "nothing to enrich", and expect enriched numbers to change between visits.</p>
+      repository's enriched score is a snapshot of DataCite's progress. Do
+      not read "no enrichments" as "nothing to enrich", and remember that enriched numbers can change between visits.</p>
   </div>
 
   <div class="caveat">
@@ -203,7 +208,7 @@
   </div>
 
   <h3 class="about-h3">What we have seen enriched so far</h3>
-  <p class="about-sub">Observed in the API in December 2026; DataCite's page is the authority on what the program covers.</p>
+  <p class="about-sub">Observed in the API in December 2026; DataCite's <a href="https://support.datacite.org/docs/metadata-enrichments">page</a> is the authority on what the program covers.</p>
   <table class="path-table">
     <thead><tr><th>Field</th><th>Enrichment</th><th>Where it shows</th></tr></thead>
     <tbody>
