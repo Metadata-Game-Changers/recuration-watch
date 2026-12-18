@@ -331,7 +331,7 @@
           </span>
         </span>
       </div>
-      <div class="hero-help"><a href="https://support.datacite.org/docs/metadata-enrichments" target="_blank" rel="noopener" title="DataCite's metadata enrichments: what the Enriched and Compare views apply">About enriched metadata ↗</a> &nbsp;·&nbsp; <a href="https://support.datacite.org/docs/queries" target="_blank" rel="noopener" title="How to write DataCite query expressions">Using DataCite Queries ↗</a></div>
+      <div class="hero-help"><a href="enrichedMetadata.html" target="_blank" rel="noopener" title="What the Enriched and Compare views apply, and the caveats — with a link to DataCite's own page">About enriched metadata ↗</a> &nbsp;·&nbsp; <a href="https://support.datacite.org/docs/queries" target="_blank" rel="noopener" title="How to write DataCite query expressions">Using DataCite Queries ↗</a></div>
     </div>
   </div>
 </div>
@@ -412,7 +412,7 @@
   </div>
 
   <div class="note">
-    <b>Metadata view:</b> <i>Original</i> scores the metadata as deposited. <i>Enriched</i> asks DataCite for the same records with its <a href="https://support.datacite.org/docs/metadata-enrichments" target="_blank" rel="noopener">metadata enrichments</a> applied (<code>enriched=true</code> — e.g. ROR identifiers added to affiliations and funders, more specific resource types) — the deposited records are not changed. <i>Compare</i> fetches both views of the same DOIs and shows each concept's original score, its enriched score, and the gain. Enrichments are a DataCite feature still in development, so the enriched scores may change over time.<br>
+    <b>Metadata view:</b> <i>Original</i> scores the metadata as deposited. <i>Enriched</i> asks DataCite for the same records with its <a href="https://support.datacite.org/docs/metadata-enrichments" target="_blank" rel="noopener">metadata enrichments</a> applied (<code>enriched=true</code> — e.g. ROR identifiers added to affiliations and funders, more specific resource types) — the deposited records are not changed. <i>Compare</i> fetches both views of the same DOIs and shows each concept's original score, its enriched score, and the gain. Enrichments are a DataCite feature still in development, so the enriched scores may change over time — and an enrichment can improve a record without moving any score (a resource type refined from <i>Text</i> to <i>Book</i>, for example). <a href="enrichedMetadata.html" target="_blank" rel="noopener">Read the caveats ↗</a><br>
     <b>About:</b> This tool measures DataCite metadata completeness for a repository using the Metadata Game Changers FAIR use cases — Text, Identifiers, Connections, and Contacts. Each concept's score is the share of records that contain it; the Total index is the concept-weighted average across these four use cases. Five additional use cases — <b>DataCite Relations</b> (41 relation types), <b>DataCite Contributors</b> (20 contributor types), and <b>Project Team Members</b>, <b>Project Items</b>, and <b>Project Relations</b> — are also scored and viewable, but they are reported separately and do not contribute to the Total index. All scoring runs in your browser against live DataCite data — nothing is uploaded or stored.<br>
     <b>Troubleshooting:</b> if the scoring engine can't load from a CDN, download <code>jq.asm.bundle.js</code> from <code>https://unpkg.com/jq-web@0.5.1/jq.asm.bundle.js</code>, place it beside this file, and point the loader's first source at <code>./jq.asm.bundle.js</code>.
   </div>

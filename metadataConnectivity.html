@@ -302,7 +302,7 @@
           </span>
         </span>
       </div>
-      <div class="hero-help"><a href="https://support.datacite.org/docs/metadata-enrichments" target="_blank" rel="noopener" title="DataCite's metadata enrichments: what the Enriched and Compare views apply">About enriched metadata ↗</a> &nbsp;·&nbsp; <a href="https://support.datacite.org/docs/queries" target="_blank" rel="noopener" title="How to write DataCite query expressions">Using DataCite Queries ↗</a></div>
+      <div class="hero-help"><a href="enrichedMetadata.html" target="_blank" rel="noopener" title="What the Enriched and Compare views apply, and the caveats — with a link to DataCite's own page">About enriched metadata ↗</a> &nbsp;·&nbsp; <a href="https://support.datacite.org/docs/queries" target="_blank" rel="noopener" title="How to write DataCite query expressions">Using DataCite Queries ↗</a></div>
     </div>
   </div>
 </div>
@@ -705,7 +705,7 @@ function renderConnectivity(results, resultsE){
   const qw = res => res.quickWins>0 ? ` · <b class="conn-qw" title="Known identifiers that could be copied to the records that are missing them — no lookup needed">${res.quickWins.toLocaleString()} quick win${res.quickWins===1?'':'s'}</b>` : '';
   const counts = res => `${res.total.toLocaleString()} distinct ${escHtml(res.entity.toLowerCase())}${res.total===1?'':'s'} · ${res.items.toLocaleString()} occurrence${res.items===1?'':'s'}`;
   const viewNote = compare
-    ? `<p class="conn-viewnote">Each connector shows the <b>original</b> metadata above DataCite's <b>enriched</b> view of the same records; the gain is enriched minus original. Click either bar for its list — the retriever buttons only send what is still unidentified after enrichment.</p>`
+    ? `<p class="conn-viewnote">Each connector shows the <b>original</b> metadata above DataCite's <b>enriched</b> view of the same records; the gain is enriched minus original. Click either bar for its list — the retriever buttons only send what is still unidentified after enrichment. <a href="enrichedMetadata.html" target="_blank" rel="noopener">About enriched metadata ↗</a></p>`
     : '';
   $('conn-body').innerHTML = viewNote + groups.map(g => {
     const rows = g.items.map(res => {
