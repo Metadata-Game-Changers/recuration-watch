@@ -40,7 +40,20 @@ repeatable, plus --file (one id per line; # comments and trailing text ignored).
 The registry is inferred from the flags when unambiguous; pass --registry to be
 sure (required for --file and --ror). Crossref eras use the Participation Report
 definition (current = the current calendar year or the two previous); --era is a
-Crossref-only filter (use --query for date filters on DataCite).
+Crossref-only filter (use --query for date filters on DataCite). Set CROSSREF_MAILTO
+(or pass --mailto) to use Crossref's polite pool.
+
+Metadata view (DataCite only, like the web tools' Metadata select): --view
+original (default) measures the records as deposited; enriched asks DataCite for
+the same sample with its metadata enrichments applied (enriched=true — RORs added
+to affiliations and funders, etc.; the deposited records are unchanged); compare
+fetches both views of the SAME DOIs (ids= rejects enriched=true, so the enriched
+view is re-fetched as query=id:("a" OR "b" …)&enriched=true in batches of 100)
+and writes an original and an enriched block per target. Metadata_View labels
+each row; Enriched_Records counts the sampled records DataCite lists enrichment
+records for (blank on original rows). Prefer random samples for enrichment
+questions: the API lists a repository most-recently-updated first, and records a
+repository has just re-saved carry no enrichment records.
 
 Output: batchConnectivity__YYYY-MM-DDThh.csv (override with --csv). Rows are
 flushed as produced; rerunning with the same --csv RESUMES (finished target x
@@ -50,6 +63,7 @@ filter combinations are skipped).
 import argparse
 import csv
 import json
+import os
 import re
 import sys
 import time
@@ -60,8 +74,23 @@ from pathlib import Path
 
 DATACITE_API = 'https://api.datacite.org'
 CROSSREF_API = 'https://api.crossref.org'
-MAILTO = 'ted@metadatagamechangers.com'   # Crossref polite pool
-UA = f'recuration-watch batchConnectivity (https://github.com/Metadata-Game-Changers/recuration-watch; mailto:{MAILTO})'
+# Crossref polite pool: set CROSSREF_MAILTO (or pass --mailto) to your contact address; not hardcoded
+MAILTO = os.environ.get('CROSSREF_MAILTO', '')
+UA = 'recuration-watch batchConnectivity (https://github.com/Metadata-Game-Changers/recuration-watch)'
+
+
+def set_mailto(addr):
+    global MAILTO, UA
+    MAILTO = (addr or '').strip()
+    UA = ('recuration-watch batchConnectivity (https://github.com/Metadata-Game-Changers/recuration-watch'
+          + (f'; mailto:{MAILTO}' if MAILTO else '') + ')')
+
+
+def mailto_qs(sep='&'):
+    return f'{sep}mailto={urllib.parse.quote(MAILTO)}' if MAILTO else ''
+
+
+set_mailto(MAILTO)
 
 # connectors mirror the web bars: per person type, identifier (ORCID), affiliation
 # PRESENCE (does the person carry an affiliation at all), and affiliation ROR; then
@@ -143,8 +172,15 @@ def dc_client_qs(client_id):
     return '' if client_id == 'datacite.all' else f'client-id={urllib.parse.quote(client_id)}&'
 
 
-def fetch_datacite(client_id, cap, random_sample, resource_type, query):
+def fetch_datacite(client_id, cap, random_sample, resource_type, query, view='original'):
+    """Sample a client's records. Returns (records, enriched_records, matching, enriched_count):
+    records are normalized originals (or the enriched view itself when view == 'enriched');
+    enriched_records is the aligned normalized enriched view in 'compare', else None;
+    enriched_count is the number of sampled records that carry enrichment records
+    (None for 'original')."""
     filt = ''
+    if view == 'enriched':
+        filt += '&enriched=true'
     if resource_type:
         filt += f'&resource-type-id={urllib.parse.quote(resource_type)}'
     if query:
@@ -158,7 +194,7 @@ def fetch_datacite(client_id, cap, random_sample, resource_type, query):
         if total <= cap:
             eff_random = False
         if total == 0:
-            return [], 0
+            return [], None, 0, None
     page, requests = 1, 0
     while len(records) < cap:
         requests += 1
@@ -180,7 +216,40 @@ def fetch_datacite(client_id, cap, random_sample, resource_type, query):
             if not batch or page >= (d.get('meta') or {}).get('totalPages', page) or page >= 10:
                 break
             page += 1
-    return [normalize_datacite(r) for r in records[:cap]], matching
+    records = records[:cap]
+    if view == 'compare':
+        enriched = fetch_datacite_enriched([r['id'] for r in records])
+        aligned = [enriched.get(r['id'], r) for r in records]   # a DOI not returned enriched keeps its original
+        return ([normalize_datacite(r) for r in records], [normalize_datacite(r) for r in aligned],
+                matching, count_enriched(aligned))
+    return ([normalize_datacite(r) for r in records], None, matching,
+            count_enriched(records) if view == 'enriched' else None)
+
+
+def count_enriched(raw_records):
+    """Records DataCite lists enrichment records for (relationships.enrichments.data non-empty)."""
+    n = 0
+    for r in raw_records:
+        e = ((r.get('relationships') or {}).get('enrichments') or {}).get('data')
+        if isinstance(e, list) and e:
+            n += 1
+    return n
+
+
+def fetch_datacite_enriched(ids):
+    """The ENRICHED view of exactly these DOIs, as the web tools fetch it: ids= rejects
+    enriched=true (HTTP 400), but a query on the id field accepts it, so each batch of 100 goes
+    as query=id:("a" OR "b" …)&enriched=true. Returns {id: raw enriched record}."""
+    out = {}
+    for i in range(0, len(ids), 100):
+        chunk = ids[i:i + 100]
+        q = 'id:(' + ' OR '.join('"' + d.replace('\\', '\\\\').replace('"', '\\"') + '"' for d in chunk) + ')'
+        url = (f'{DATACITE_API}/dois?query={urllib.parse.quote(q)}&page%5Bsize%5D=100&enriched=true'
+               f'&affiliation=true&publisher=true&disable-facets=true')
+        for r in (api_get(url).get('data') or []):
+            if r.get('id'):
+                out[r['id']] = r
+    return out
 
 
 def datacite_name(client_id):
@@ -256,7 +325,7 @@ CR_SELECT = 'DOI,author,editor,translator,chair,funder'
 def fetch_crossref(token, cap, type_id, era, query):
     """token is issn:… / member:… / ror-id:… — a Crossref /works filter clause."""
     filters = ','.join(f for f in [token, f'type:{type_id}' if type_id else '', era_filter(era)] if f)
-    base = f'{CROSSREF_API}/works?filter={urllib.parse.quote(filters)}&mailto={urllib.parse.quote(MAILTO)}'
+    base = f'{CROSSREF_API}/works?filter={urllib.parse.quote(filters)}{mailto_qs()}'
     if query:
         base += f'&query={urllib.parse.quote(query)}'
     peek = api_get(f'{base}&rows=0&facet=type-name:*')
@@ -307,12 +376,12 @@ def ror_name(ror_id):
 def crossref_name(token):
     m = re.match(r'member:(\d+)', token)
     if m:
-        d = (api_get(f'{CROSSREF_API}/members/{m.group(1)}?mailto={urllib.parse.quote(MAILTO)}').get('message') or {})
+        d = (api_get(f'{CROSSREF_API}/members/{m.group(1)}{mailto_qs("?")}').get('message') or {})
         return d.get('primary-name') or token
     m = re.match(r'issn:(.+)', token)
     if m:
         try:
-            d = (api_get(f'{CROSSREF_API}/journals/{urllib.parse.quote(m.group(1))}?mailto={urllib.parse.quote(MAILTO)}').get('message') or {})
+            d = (api_get(f'{CROSSREF_API}/journals/{urllib.parse.quote(m.group(1))}{mailto_qs("?")}').get('message') or {})
             return d.get('title') or token
         except Exception:
             return token
@@ -395,8 +464,13 @@ def main():
     ap.add_argument('--query', default='', help='free-text/query filter')
     ap.add_argument('--max', type=int, default=200, help='records sampled per target (default 200)')
     ap.add_argument('--sequential', dest='random', action='store_false', help='most-recent records instead of a random sample')
+    ap.add_argument('--view', choices=['original', 'enriched', 'compare'], default='original',
+                    help="DataCite metadata view: as deposited (default), DataCite's enrichments applied, or both of the same DOIs")
+    ap.add_argument('--mailto', default='', help='contact address for the Crossref polite pool (default: $CROSSREF_MAILTO)')
     ap.add_argument('--csv', default='', help='output CSV (default batchConnectivity__<stamp>.csv)')
     args = ap.parse_args()
+    if args.mailto:
+        set_mailto(args.mailto)
 
     # infer registry
     reg = args.registry
@@ -407,6 +481,9 @@ def main():
             reg = 'crossref'
         else:
             ap.error('could not infer --registry — pass --registry datacite|crossref')
+    if reg == 'crossref' and args.view != 'original':
+        ap.error('--view is a DataCite option (Crossref has no enriched view)')
+    row_views = ['original', 'enriched'] if args.view == 'compare' else [args.view]
 
     # build the target list (a token per target: Crossref filter clause, or a DataCite client id)
     def file_ids():
@@ -444,8 +521,8 @@ def main():
         ap.error('nothing to measure — give a target (--client / --member / --issn / --ror / --file)')
 
     active = [c for c in CONNECTORS if reg == 'datacite' or c not in ('publishers_ror', 'rights_id')]
-    headers = ['Registry', 'Target', 'Target_Name', 'Type', 'Era', 'Query', 'Sample_N', 'Matching',
-               'Connector', 'Occurrences', 'Identified', 'Occurrence_Pct',
+    headers = ['Registry', 'Target', 'Target_Name', 'Type', 'Era', 'Query', 'Metadata_View', 'Sample_N', 'Matching',
+               'Enriched_Records', 'Connector', 'Occurrences', 'Identified', 'Occurrence_Pct',
                'Entities', 'Complete', 'Partial', 'Missing', 'Quick_Wins', 'Run_Date']
 
     stamp = datetime.now().strftime('%Y-%m-%dT%H')
@@ -458,7 +535,7 @@ def main():
                 sys.exit(f'{out} exists with a different column layout — move it aside or pass a fresh --csv')
             for row in r:
                 if row:
-                    done.add((row[0], row[1], row[3], row[4], row[5]))   # Registry,Target,Type,Era,Query
+                    done.add((row[0], row[1], row[3], row[4], row[5], row[6]))   # Registry,Target,Type,Era,Query,Metadata_View
         mode = 'a'
         print(f'Resuming into {out}: {len(done)} target × filter combinations already present', flush=True)
     fh = open(out, mode, newline='', encoding='utf-8')
@@ -472,16 +549,17 @@ def main():
         name = None
         for era in eras:
             key = (reg, token, args.type, era, args.query)
-            if key in done:
+            if all(key + (v,) in done for v in row_views):
                 print(f'{datetime.now():%H:%M:%S} [{i}/{len(targets)}] {token} · {era}: already in CSV — skipped', flush=True)
                 continue
             try:
                 if reg == 'datacite':
-                    recs, matching = fetch_datacite(token, args.max, args.random, args.type, args.query)
+                    recs, recs_enriched, matching, enriched_n = fetch_datacite(token, args.max, args.random, args.type, args.query, args.view)
                     if name is None:
                         name = datacite_name(token)
                 else:
                     recs, matching = fetch_crossref(token, args.max, args.type, era, args.query)
+                    recs_enriched, enriched_n = None, None
                     if name is None:
                         name = crossref_name(token)
             except Exception as e:
@@ -490,23 +568,41 @@ def main():
             if not recs:
                 print(f'{datetime.now():%H:%M:%S} [{i}/{len(targets)}] {token} · {era}: no matching records — skipped', flush=True)
                 continue
-            stats = {c: connectivity(recs, c) for c in active}
-            shares = [s['pct'] for s in stats.values() if s]
-            avg = sum(shares) / len(shares) if shares else None
-            base = [reg, token, name or token, args.type, era, args.query, len(recs), matching if matching is not None else '']
-            for c in active:
-                s = stats[c]
-                if s:
-                    w.writerow(base + [c, s['occurrences'], s['identified'], rnd(s['pct']),
-                                       s['entities'], s['complete'], s['partial'], s['missing'], s['quick_wins']])
-                else:
-                    w.writerow(base + [c, 0, 0, '', 0, 0, 0, 0, 0])   # connector present but no occurrences
-            w.writerow(base + ['Average', '', '', rnd(avg), '', '', '', '', ''])
+            # one block per view: original and/or enriched (compare writes both, same DOIs)
+            blocks = [(args.view, recs)] if args.view != 'compare' else [('original', recs), ('enriched', recs_enriched)]
+            avgs = {}
+            for view_name, vrecs in blocks:
+                if key + (view_name,) in done:
+                    continue
+                stats = {c: connectivity(vrecs, c) for c in active}
+                shares = [s['pct'] for s in stats.values() if s]
+                avg = sum(shares) / len(shares) if shares else None
+                avgs[view_name] = (avg, stats)
+                base = [reg, token, name or token, args.type, era, args.query, view_name, len(vrecs),
+                        matching if matching is not None else '',
+                        enriched_n if (view_name == 'enriched' and enriched_n is not None) else '']
+                for c in active:
+                    s = stats[c]
+                    if s:
+                        w.writerow(base + [c, s['occurrences'], s['identified'], rnd(s['pct']),
+                                           s['entities'], s['complete'], s['partial'], s['missing'], s['quick_wins']])
+                    else:
+                        w.writerow(base + [c, 0, 0, '', 0, 0, 0, 0, 0])   # connector present but no occurrences
+                w.writerow(base + ['Average', '', '', rnd(avg), '', '', '', '', ''])
             fh.flush()
             written += 1
             pct = lambda v: f'{v:.0%}' if v is not None else '—'
-            print(f"{datetime.now():%H:%M:%S} [{i}/{len(targets)}] {token} · {era}: {len(recs)} of {matching:,} · "
-                  f"avg {pct(avg)} · ORCID {pct(stats['creators_orcid']['pct'] if stats['creators_orcid'] else None)}", flush=True)
+            orcid = lambda st: st['creators_orcid']['pct'] if st['creators_orcid'] else None
+            if args.view == 'compare' and 'original' in avgs and 'enriched' in avgs:
+                (ao, so), (ae, se) = avgs['original'], avgs['enriched']
+                summary = (f"avg {pct(ao)} → {pct(ae)} · ORCID {pct(orcid(so))} → {pct(orcid(se))} · "
+                           f"{enriched_n} of {len(recs)} records have enrichment records")
+            else:
+                avg, stats = next(iter(avgs.values()))
+                summary = f"avg {pct(avg)} · ORCID {pct(orcid(stats))}" + (
+                    f" · {enriched_n} of {len(recs)} records have enrichment records" if enriched_n is not None else '')
+            print(f"{datetime.now():%H:%M:%S} [{i}/{len(targets)}] {token} · {era}"
+                  f"{'' if args.view == 'original' else ' · ' + args.view}: {len(recs)} of {matching:,} · {summary}", flush=True)
 
     fh.close()
     if not written and not done:

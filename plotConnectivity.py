@@ -59,6 +59,18 @@ def load(path):
     return rows
 
 
+def pick_view(rows, view):
+    """A Compare CSV holds an original and an enriched block per target — plot one of them."""
+    views = sorted({r.get('Metadata_View') or 'original' for r in rows})
+    if view:
+        if view not in views:
+            raise SystemExit(f'metadata view "{view}" not in the CSV (has: {", ".join(views)})')
+        return view
+    if len(views) > 1:
+        raise SystemExit(f'the CSV holds several metadata views ({", ".join(views)}) — pass --view')
+    return views[0]
+
+
 def pick_era(rows, era):
     eras = sorted({r['Era'] for r in rows})
     if era:
@@ -165,15 +177,18 @@ def main():
     ap.add_argument('--all-institutions', action='store_true', help='a per-institution figure for every target')
     ap.add_argument('--all-connectors', action='store_true', help='a per-connector figure for every connector')
     ap.add_argument('--era', default='', help='which era to plot (needed only when the CSV holds several)')
+    ap.add_argument('--view', default='', help='which metadata view to plot, original or enriched (needed only when the CSV holds both)')
     ap.add_argument('--out', default='', help='output directory (default: next to the CSV)')
     args = ap.parse_args()
 
     rows = load(args.csv)
     if not rows:
         raise SystemExit('no connector rows in that CSV')
+    view = pick_view(rows, args.view)
+    rows = [r for r in rows if (r.get('Metadata_View') or 'original') == view]
     out_dir = Path(args.out) if args.out else Path(args.csv).resolve().parent
     out_dir.mkdir(parents=True, exist_ok=True)
-    stamp = date.today().isoformat()
+    stamp = date.today().isoformat() + ('' if view == 'original' else f'_{view}')   # enriched figures get their own name
     style()
 
     if not (args.institution or args.connector or args.all_institutions or args.all_connectors):
