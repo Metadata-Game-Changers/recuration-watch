@@ -162,6 +162,13 @@
   .modal-x{appearance:none;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:6px;width:28px;height:28px;cursor:pointer;font-size:.85rem;line-height:1}
   .modal-x:hover{border-color:var(--accent);color:var(--accent-dk)}
   .modal-body{padding:.4rem 1.1rem 1.1rem;overflow:auto}
+  /* Compare: the enrichment-detail pop-up (element · original · new · count) */
+  .enr-group td{background:var(--tint);font-weight:600;font-size:.72rem;color:var(--accent-dk);padding-top:.45rem}
+  .enr-group code{font-family:'IBM Plex Mono',ui-monospace,monospace;font-weight:500;font-size:.7rem}
+  .enr-val{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:.72rem;word-break:break-all}
+  .enr-none{color:var(--muted)}
+  #sel-view a{color:var(--accent-dk);font-weight:600;text-decoration:none}
+  #sel-view a:hover{text-decoration:underline}
   table.cd-table{border-collapse:collapse;width:100%;font-size:.8rem}
   table.cd-table th,table.cd-table td{text-align:left;padding:.32rem .5rem;border-bottom:1px solid #f0eef5;vertical-align:top}
   table.cd-table th{font-size:.66rem;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:600;position:sticky;top:0;background:#fff}
@@ -399,6 +406,24 @@
   </div>
 </div>
 
+<!-- Compare: exactly what DataCite's enrichments changed — element · original · new · count -->
+<div id="enr-modal" class="modal-overlay" style="display:none">
+  <div class="modal-card" role="dialog" aria-modal="true" style="max-width:900px">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="enr-title">What the enrichments changed</div>
+        <div class="modal-sub" id="enr-sub"></div>
+      </div>
+      <div class="modal-head-actions">
+        <button class="dl-btn" id="enr-copy" type="button" title="Copy the table to the clipboard (tab-separated)">⧉ Copy</button>
+        <button class="dl-btn" id="enr-download" type="button" title="Download the table as CSV">⬇ CSV</button>
+        <button class="modal-x" id="enr-close" type="button" aria-label="Close">✕</button>
+      </div>
+    </div>
+    <div class="modal-body" id="enr-body"></div>
+  </div>
+</div>
+
 <!-- Duplicates drill-down: the DOIs where a variant spelling occurs -->
 <div id="dd-modal" class="modal-overlay" style="display:none">
   <div class="modal-card" role="dialog" aria-modal="true">
@@ -543,10 +568,11 @@ function renderSelection(clientId, meta, recordCount, random, repoTotal, resourc
         ? `all applied`
         : `${changedCount.toLocaleString()} actually changed by them${changedCount < (enrichedCount || 0) ? ' (DataCite skips an enrichment once the record has been edited after it was made)' : ''}`);
       const ft = changedFieldsText(changedFields);
-      if (ft) bits.push(`changed: ${ft}`);   // what the enrichments touched — explains an unchanged score
+      // what the enrichments touched — explains an unchanged score; click for every change (element · original · new · count)
+      if (ft) bits.push({ html: `<a href="#" id="enr-open" title="Show every change the enrichments made: element · original · new · count">changed: ${escHtml(ft)} ↗</a>` });
     }
     if (enrichedMissing) bits.push(`${enrichedMissing.toLocaleString()} not returned enriched — original used`);
-    sv.textContent = bits.join(' · ');
+    sv.innerHTML = bits.map(b => typeof b === 'string' ? escHtml(b) : b.html).join(' · ');
     sv.style.display = bits.length ? '' : 'none';
   } else { vb.style.display = 'none'; sv.style.display = 'none'; }
 }
@@ -594,6 +620,103 @@ function countChanged(records, enrichedRecords){ return changedSummary(records, 
 function changedFieldsText(fields){
   if (!fields) return '';
   return Object.entries(fields).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${ENRICHED_FIELD_LABEL[k] || k} (${n.toLocaleString()})`).join(', ');
+}
+
+/* ---------- Compare: exactly what the enrichments changed — element · original · new · count ---------- */
+// Leaf-level diff of every record's original and enriched attributes. Arrays are aligned by index
+// (enrichments edit in place: an affiliationIdentifier added to creators[2].affiliation[0]), the
+// element is the path with the indices dropped (creators.affiliation.affiliationIdentifier), and
+// identical (element, original, new) triples are counted across the sample, with the records they occur in.
+function enrichmentDiff(records, enrichedRecords){
+  const rows = new Map();
+  const leaf = v => (v === undefined || v === null) ? '' : (typeof v === 'object' ? JSON.stringify(v) : String(v));
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  // name = the nearest enclosing name (affiliation name, funderName, creator name), so a ROR row says WHO got it
+  const str = v => (typeof v === 'string' && v.trim()) ? v.trim() : '';
+  function walk(a, b, path, id, name){
+    if (isObj(a) || isObj(b)){
+      const A = isObj(a) ? a : {}, B = isObj(b) ? b : {};
+      const nm = str(B.name) || str(B.funderName) || str(A.name) || str(A.funderName) || name;
+      for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) walk(A[k], B[k], path ? path + '.' + k : k, id, nm);
+      return;
+    }
+    if (Array.isArray(a) || Array.isArray(b)){
+      const A = Array.isArray(a) ? a : [], B = Array.isArray(b) ? b : [];
+      for (let i = 0; i < Math.max(A.length, B.length); i++) walk(A[i], B[i], path, id, name);
+      return;
+    }
+    const fa = leaf(a), fb = leaf(b);
+    if (fa === fb) return;
+    const key = path + '\u0000' + name + '\u0000' + fa + '\u0000' + fb;
+    let r = rows.get(key);
+    if (!r){ r = { element: path, name, from: fa, to: fb, n: 0, docs: new Set() }; rows.set(key, r); }
+    r.n++; r.docs.add(id);
+  }
+  for (let i = 0; i < records.length; i++){
+    const a = records[i], b = enrichedRecords[i];
+    if (a === b) continue;
+    walk(canonAttrs(a.attributes), canonAttrs(b.attributes), '', a.id, '');
+  }
+  return [...rows.values()].sort((x, y) => x.element.localeCompare(y.element) || y.n - x.n || x.name.localeCompare(y.name));
+}
+function enrichmentRows(){
+  if (!lastRun || !lastRun.enrichedRecords) return [];
+  return lastRun.enrichmentRows || (lastRun.enrichmentRows = enrichmentDiff(lastRun.records, lastRun.enrichedRecords));
+}
+function openEnrichmentDetail(){
+  if (!lastRun || !lastRun.enrichedRecords) return;
+  const rows = enrichmentRows();
+  const changedDocs = new Set(); rows.forEach(r => r.docs.forEach(d => changedDocs.add(d)));
+  const n = lastRun.records.length;
+  $('enr-sub').textContent = `${lastRun.repoName || lastRun.clientId} · ${changedDocs.size.toLocaleString()} of ${n.toLocaleString()} records changed · `
+    + `${rows.length.toLocaleString()} distinct change${rows.length === 1 ? '' : 's'} · DataCite's enriched view against the deposited metadata`;
+  const groups = new Map();
+  for (const r of rows){
+    let g = groups.get(r.element);
+    if (!g){ g = { element: r.element, n: 0, docs: new Set(), rows: [] }; groups.set(r.element, g); }
+    g.n += r.n; r.docs.forEach(d => g.docs.add(d)); g.rows.push(r);
+  }
+  const label = el => { const top = el.split('.')[0]; const l = ENRICHED_FIELD_LABEL[top]; return (l && l !== top) ? l + ' — ' : ''; };
+  const val = v => v === '' ? '<span class="enr-none">—</span>' : `<span class="enr-val">${escHtml(v)}</span>`;
+  let html;
+  if (!rows.length){
+    html = '<div style="padding:1rem;color:#6b7280;font-size:.8rem">The enriched view is identical to the deposited metadata for every record in this sample.</div>';
+  } else {
+    html = `<table class="cd-table"><thead><tr><th>Element</th><th>Name</th><th>Original</th><th>New</th><th class="num">Count</th><th class="num">Records</th></tr></thead><tbody>`;
+    for (const g of [...groups.values()].sort((a, b) => b.n - a.n)){
+      html += `<tr class="enr-group"><td colspan="6">${escHtml(label(g.element))}<code>${escHtml(g.element)}</code> · ${g.n.toLocaleString()} change${g.n === 1 ? '' : 's'} in ${g.docs.size.toLocaleString()} record${g.docs.size === 1 ? '' : 's'}</td></tr>`;
+      for (const r of g.rows.slice().sort((a, b) => b.n - a.n))
+        html += `<tr><td></td><td>${r.name ? escHtml(r.name) : '<span class="enr-none">—</span>'}</td><td>${val(r.from)}</td><td>${val(r.to)}</td><td class="num">${r.n.toLocaleString()}</td><td class="num">${r.docs.size.toLocaleString()}</td></tr>`;
+    }
+    html += '</tbody></table>'
+      + '<p style="font-size:.72rem;color:var(--muted);margin:.7rem 0 0">Name = the affiliation, funder, or person the change belongs to, as written in the record; Count = occurrences of this exact change in the sample (a record can hold several, one per creator or funder); Records = records it occurs in. '
+      + 'An empty Original means the enrichment added a value that was not there. <a href="enrichedMetadata.html" target="_blank" rel="noopener" style="color:var(--accent)">About enriched metadata ↗</a></p>';
+  }
+  $('enr-body').innerHTML = html;
+  $('enr-modal').style.display = '';
+}
+function closeEnrichmentDetail(){ $('enr-modal').style.display = 'none'; }
+function enrichmentTsv(){
+  const clean = t => String(t).replace(/[\t\n\r]/g, ' ');
+  return ['Element\tName\tOriginal\tNew\tCount\tRecords', ...enrichmentRows().map(r => `${r.element}\t${clean(r.name)}\t${clean(r.from)}\t${clean(r.to)}\t${r.n}\t${r.docs.size}`)].join('\n');
+}
+async function copyEnrichmentDetail(){
+  const btn = $('enr-copy');
+  try { await navigator.clipboard.writeText(enrichmentTsv()); btn.textContent = '✓ Copied'; }
+  catch (e){ btn.textContent = 'Copy failed'; }
+  setTimeout(() => { btn.textContent = '⧉ Copy'; }, 1600);
+}
+function downloadEnrichmentCsv(){
+  const rows = enrichmentRows(); if (!rows.length) return;
+  const csv = v => { const s = String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const body = [['Element', 'Name', 'Original', 'New', 'Count', 'Records'], ...rows.map(r => [r.element, csv(r.name), csv(r.from), csv(r.to), r.n, r.docs.size])]
+    .map(r => r.join(',')).join('\r\n') + '\r\n';
+  const url = URL.createObjectURL(new Blob([body], { type: 'text/csv' }));
+  const d = new Date(), p = x => String(x).padStart(2, '0');
+  const a = document.createElement('a'); a.href = url;
+  a.download = `${(lastRun.clientId || 'repository').replace(/[^A-Za-z0-9._-]/g, '_')}_enrichments__${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}T${p(d.getHours())}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 async function fetchEnrichedForIds(ids, onProgress){
   const out = new Map();
@@ -2257,6 +2380,12 @@ $('cd-ror').addEventListener('click', () => retrieverHandoff('rorRetriever.html'
 $('cd-orcid').addEventListener('click', () => retrieverHandoff('orcidRetriever.html', 'orcid-retriever-input', 'names',
   connDetailState && connDetailState.c.kind === 'aff' ? (e => !e.org && e.id === 0) : (e => !e.org)));
 $('cd-modal').addEventListener('click', e => { if (e.target.id === 'cd-modal') closeConnDetail(); });
+$('enr-close').addEventListener('click', closeEnrichmentDetail);
+$('enr-copy').addEventListener('click', copyEnrichmentDetail);
+$('enr-download').addEventListener('click', downloadEnrichmentCsv);
+$('enr-modal').addEventListener('click', e => { if (e.target.id === 'enr-modal') closeEnrichmentDetail(); });
+$('sel-view').addEventListener('click', e => { const a = e.target.closest('#enr-open'); if (a){ e.preventDefault(); openEnrichmentDetail(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('enr-modal').style.display !== 'none') closeEnrichmentDetail(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('cd-modal').style.display !== 'none' && $('dd-modal').style.display === 'none') closeConnDetail(); });
 $('dd-close').addEventListener('click', closeDupDocs);
 $('dd-copy').addEventListener('click', dupDocsCopy);
