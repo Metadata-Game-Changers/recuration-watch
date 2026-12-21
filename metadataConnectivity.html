@@ -590,9 +590,35 @@ const countEnriched = recs => recs.reduce((n, r) => n + ((r.relationships && r.r
 // An enrichment record is not always APPLIED: DataCite skips it when the depositor changed the
 // targeted field after the enrichment was made, yet the record still lists it. So in Compare we
 // also count the records whose enriched attributes really differ from the original.
-function canonAttrs(x){
-  if (Array.isArray(x)) return x.map(canonAttrs);
-  if (x && typeof x === 'object'){ const o = {}; for (const k of Object.keys(x).sort()){ if (k !== 'contentUrl') o[k] = canonAttrs(x[k]); } return o; }
+// The enriched VIEW also normalizes a few things that are not enrichments, and the diff must not
+// report them: geoLocation coordinates come back as numbers instead of strings, the record's own
+// DOI is dropped from identifiers[], language is reduced to its two-letter code (eng → en), and a
+// missing schemaVersion is filled in.
+const COORD_KEY = /(Latitude|Longitude)$/;
+const LANG_2 = { eng:'en', deu:'de', ger:'de', fra:'fr', fre:'fr', spa:'es', ita:'it', por:'pt', nld:'nl', dut:'nl', rus:'ru',
+  zho:'zh', chi:'zh', jpn:'ja', ara:'ar', pol:'pl', swe:'sv', nor:'no', nob:'nb', nno:'nn', dan:'da', fin:'fi', ces:'cs', cze:'cs',
+  hun:'hu', tur:'tr', ukr:'uk', ell:'el', gre:'el', kor:'ko', cat:'ca', heb:'he', ron:'ro', rum:'ro', slk:'sk', slo:'sk', hrv:'hr',
+  srp:'sr', bul:'bg', lit:'lt', lav:'lv', est:'et', ind:'id', vie:'vi', tha:'th', fas:'fa', per:'fa', hin:'hi', lat:'la', glg:'gl',
+  eus:'eu', baq:'eu', slv:'sl', isl:'is', ice:'is', gle:'ga', msa:'ms', may:'ms', afr:'af', cym:'cy', wel:'cy' };
+function canonLang(s){ const t = String(s).trim().toLowerCase().split(/[-_]/)[0]; return LANG_2[t] || t; }
+function canonAttrs(x, key){
+  if (Array.isArray(x)) return x.map(v => canonAttrs(v, key));
+  if (x && typeof x === 'object'){
+    const o = {};
+    const selfDoi = typeof x.doi === 'string' ? x.doi.toLowerCase() : null;
+    for (const k of Object.keys(x).sort()){
+      if (k === 'contentUrl' || k === 'schemaVersion') continue;   // schemaVersion: null in the original, filled in by the enriched view
+      let v = x[k];
+      if (k === 'identifiers' && selfDoi && Array.isArray(v))
+        v = v.filter(id => !(id && id.identifierType === 'DOI' && String(id.identifier || '').toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, '') === selfDoi));
+      o[k] = canonAttrs(v, k);
+    }
+    return o;
+  }
+  if (typeof x === 'string'){
+    if (COORD_KEY.test(key || '') && /^\s*-?\d+(\.\d+)?\s*$/.test(x)) return Number(x);
+    if (key === 'language') return canonLang(x);
+  }
   return x;
 }
 // …and WHICH attributes they changed, so a Compare run says what was enriched. ethz.tma, for

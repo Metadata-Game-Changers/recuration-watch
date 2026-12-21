@@ -218,7 +218,11 @@
       rejects <code>enriched=true</code>), so the tools re-fetch the sample as a query on the id field in batches of
       100; a DOI the API fails to return enriched keeps its original record and is reported in the strip. The enriched
       view can change a record's <code>resourceTypeGeneral</code>, so a resource-type filter may select slightly
-      different records in the two views. The Crossref tools have no enriched view: Crossref does not offer one.</p>
+      different records in the two views. The enriched view also re-serializes the record, which changes a few
+      things that are not enrichments — coordinates become numbers, the record's own DOI leaves the identifiers
+      list, a three-letter language code becomes two letters, a missing schema version is filled in — and the
+      tools' change summary and pop-up ignore those differences. The Crossref tools have no enriched view: Crossref
+      does not offer one.</p>
   </div>
 
   <h3 class="about-h3">What we have seen enriched so far</h3>
