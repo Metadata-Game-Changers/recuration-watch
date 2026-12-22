@@ -173,7 +173,10 @@ Example repository to test with: client ID `sjyq.oozvia` (Metadata Game Changers
   polygon, reports). The selection strip's "changed: resource type (n)" link opens the
   enrichment-detail modal (`enrichmentDiff`: leaf-level diff of original vs enriched attributes,
   arrays aligned by index → element · name · original · new · count · records; same code in
-  Connectivity). Reports carry `metadataView`; the CSV summary writes two rows in Compare.
+  Connectivity). Both diff through `canonAttrs`, which cancels the enriched view's re-serialization
+  quirks (coordinate strings → numbers, self-DOI dropped from `identifiers`, language eng → en,
+  `schemaVersion` filled in, `contentUrl` null vs []) — extend it if a new non-enrichment
+  difference shows up. Reports carry `metadataView`; the CSV summary writes two rows in Compare.
   Random sampling fires multiple draws and dedups by DOI id; it falls back to deterministic
   most-recent fetch when the matching total ≤ Max.
 - Reports: JSON (mirrors `FAIR_spirals.json` structure + run stats) and self-contained HTML
