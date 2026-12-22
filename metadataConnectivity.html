@@ -1450,7 +1450,7 @@ async function downloadConnPng(){
   }
   const compare = !!lastRun.resultsEnriched;
   const scale = 2, W = 940, padX = 36;
-  const headH = 96, legendH = 30, footH = 40, groupH = 32, rowH = compare ? 82 : 56, barH = 16, gutter = compare ? 68 : 0;
+  const headH = 96, legendH = 30, footH = 40, groupH = 32, rowH = compare ? 96 : 70, barH = 16, gutter = compare ? 68 : 0;
   let H = 24 + headH + legendH;
   for (const g of groups) H += groupH + g.items.length * rowH;
   H += footH + 24;
@@ -1519,21 +1519,23 @@ async function downloadConnPng(){
       const ent = res.entity.toLowerCase();
       const resE = compare ? lastRun.resultsEnriched[res.idx] : null;
       const barW = W - padX*2;
-      // meta line (right) + label (left), label truncates to leave room for meta
+      // label line, then the meta line (same wording as the on-screen bars: distinct entities,
+      // occurrences, identified share, gain, quick wins), then the bar(s)
       const metaFont = `11px ${FONT}`;
       const show = resE && resE.total ? resE : res;
+      const counts = r => `${r.total.toLocaleString()} distinct ${ent}${r.total===1?'':'s'} · ${r.items.toLocaleString()} occurrence${r.items===1?'':'s'}`;
+      const qwText = r => r.quickWins > 0 ? ` · ${r.quickWins.toLocaleString()} quick win${r.quickWins===1?'':'s'}` : '';
       const meta = show.total === 0
         ? 'not present in any analyzed record'
         : compare
-          ? `${res.total ? (res.overall*100).toFixed(0) + '%' : '—'} → ${resE.total ? (resE.overall*100).toFixed(0) + '%' : '—'} (${gainText(res, resE, ent).replace(/ gained an identifier/, ' gained')}) · ${show.total.toLocaleString()} ${ent}${show.total===1?'':'s'}`
-          : `${(res.overall*100).toFixed(0)}% · ${res.total.toLocaleString()} ${ent}${res.total===1?'':'s'}${res.quickWins>0?` · ${res.quickWins.toLocaleString()} quick win${res.quickWins===1?'':'s'}`:''}`;
-      ctx.font = metaFont; const metaW = ctx.measureText(meta).width;
+          ? `${counts(show)} — ${res.total ? (res.overall*100).toFixed(0) + '%' : '—'} → ${resE.total ? (resE.overall*100).toFixed(0) + '%' : '—'} · ${gainText(res, resE, ent)}${qwText(resE)}`
+          : `${counts(res)} · ${res.identified.toLocaleString()} ${res.kind==='aff' ? 'affiliated' : 'identified'} — ${(res.overall*100).toFixed(0)}%${qwText(res)}`;
       ctx.fillStyle = C.ink; ctx.font = `500 13px ${FONT}`; ctx.textAlign = 'left';
-      ctx.fillText(ellip(res.label, `500 13px ${FONT}`, barW - metaW - 14), padX, y + 12);
+      ctx.fillText(ellip(res.label, `500 13px ${FONT}`, barW), padX, y + 12);
       ctx.fillStyle = compare ? '#8a5a00' : (res.quickWins > 0 ? C.green : C.muted); ctx.font = metaFont; ctx.textAlign = 'right';
-      ctx.fillText(meta, W - padX, y + 12);
+      ctx.fillText(ellip(meta, metaFont, barW), W - padX, y + 28);
       // bar(s)
-      const by = y + 22;
+      const by = y + 36;
       if (!compare) drawBar(res, padX, by, barW, ent);
       else {
         ctx.font = `700 9px ${FONT}`; ctx.textAlign = 'right';
