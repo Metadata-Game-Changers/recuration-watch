@@ -209,6 +209,7 @@
       <tr><td class="q">Who changed this record, and what did they change?</td><td class="t"><a href="recurationWatch.html" target="_blank" rel="noopener">Re-Curation Watch</a></td></tr>
       <tr><td class="q">Is my repository being curated, and by whom?</td><td class="t"><a href="repo-activity.html" target="_blank" rel="noopener">Repository Activity</a></td></tr>
       <tr><td class="q">Is our metadata getting more complete over the years?</td><td class="t"><a href="repositoryHistory.html" target="_blank" rel="noopener">Repository History</a></td></tr>
+      <tr><td class="q">What has DataCite's enrichment added to my records — and what is left for me?</td><td class="t"><a href="completeness.html?view=compare" target="_blank" rel="noopener">Completeness</a> / <a href="metadataConnectivity.html?view=compare" target="_blank" rel="noopener">Connectivity</a> → Metadata: Compare</td></tr>
     </tbody>
   </table>
 
@@ -231,6 +232,25 @@
   </ul>
   <p>You can also paste a <b>single DOI</b> into the repository box to look at exactly one record — handy for checking a fix, or for sharing what a well-formed record looks like with colleagues.</p>
 
+  <h2 class="sec" id="enriched">Comparing original and enriched metadata</h2>
+  <p>DataCite now adds <b>enrichments</b> to many records — values matched by the <a href="https://www.cometadata.org/" target="_blank" rel="noopener">COMET</a> project and DataCite's own pipelines: RORs for creator and contributor affiliations, ROR identifiers for funders, more specific resource types, and in a few repositories citation links. They are kept as a <b>separate layer</b>: the record you deposited is unchanged, and the enriched version is what harvesters such as OpenAlex increasingly see. Completeness and Connectivity let you measure both.</p>
+  <p>Both tools have a <b>Metadata</b> selector in the search bar with three settings:</p>
+  <ul>
+    <li><b>Original</b> — the metadata as deposited. The default, and what every other number in this guide refers to.</li>
+    <li><b>Enriched</b> — the same sample with DataCite's enrichments applied.</li>
+    <li><b>Compare</b> — both at once. Every score shows original → enriched and the gain, the radar plots draw the enriched profile as a dashed polygon, and Connectivity draws an <b>ORIGINAL</b> and an <b>ENRICHED</b> bar for every question.</li>
+  </ul>
+  <p>Pick <b>Compare</b>, press <b>Explore</b>, and start with the line above the results.</p>
+  <div class="look"><b>What you'll see:</b> something like <em>412 of 500 records have enrichment records · all applied · changed: creators (380), funders (210)</em>. The counts after <b>changed:</b> tell you which elements the enrichments touched — the reason a score did or did not move. Click the link to open <b>What the enrichments changed</b>: every change as element · name · original → new · count · records, with a <b>CSV</b> button. In Connectivity the drill-downs mark identifiers that exist only in the enriched view, and <b>Find RORs</b> / <b>Find ORCIDs</b> hand over only what is still unidentified after enrichment.</div>
+  <p>What to do with it:</p>
+  <ul>
+    <li><b>Round-trip the identifiers.</b> The enrichment lives in DataCite's view, not in your records or your repository. The CSV from <b>What the enrichments changed</b> is a ready-made list of the RORs DataCite matched to your affiliation and funder strings — often a handful of organizations cover most of your records — so copying them into your source metadata is usually a small job with a large effect.</li>
+    <li><b>Check them first.</b> Enrichments are matches, not facts. Read each ROR name against your own affiliation string before you adopt it; a wrong match is easier to catch here than after it has propagated.</li>
+    <li><b>Look at what enrichment did <em>not</em> fix.</b> Anything still red in the ENRICHED bar — missing ORCIDs, affiliations that were never entered, publishers without RORs — is yours to do, and the quick wins and retrievers work on the enriched view exactly as before.</li>
+  </ul>
+  <div class="note"><b>Two things to keep in mind.</b> Use a <b>random sample</b>: DataCite lists a repository most-recently-updated first, and records you have just re-saved carry no enrichment records yet, so a sequential sample of a busy repository can look unenriched. And keep your baseline in <b>Original</b> — reports record which view they measured, and a Compare run writes both rows to the CSV summary, so numbers from different views never get mixed. The <a href="enrichedMetadata.html" target="_blank" rel="noopener">Enriched metadata</a> page has the full list of caveats and the enrichments seen so far.</div>
+  <a class="try" href="completeness.html?client=caltech.hte&amp;max=500&amp;random=1&amp;view=compare" target="_blank" rel="noopener">Try Compare on a fully enriched repository →</a>
+
   <h2 class="sec">Words you'll see</h2>
   <table class="g">
     <thead><tr><th>Term</th><th>What it means here</th></tr></thead>
@@ -243,6 +263,7 @@
       <tr><td class="term">Quick win</td><td>An entity that already has an identifier on some records but not others. Copy it across — no lookup needed.</td></tr>
       <tr><td class="term">Re-curation</td><td>Metadata improved <em>after</em> the DOI was first registered — the sign of an actively maintained repository.</td></tr>
       <tr><td class="term">ORCID / ROR</td><td>Persistent identifiers for people (ORCID) and organizations (ROR). They're what turn a name into a connection.</td></tr>
+      <tr><td class="term">Enrichment</td><td>A value DataCite added to <em>its view</em> of your record — typically a ROR for an affiliation or funder — without changing what you deposited. The <b>Metadata</b> selector (Original / Enriched / Compare) shows it.</td></tr>
     </tbody>
   </table>
 
