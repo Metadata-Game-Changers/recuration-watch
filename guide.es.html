@@ -213,6 +213,7 @@
       <tr><td class="q">¿Quién modificó este registro y qué cambió?</td><td class="t"><a href="recurationWatch.html" target="_blank" rel="noopener">Re-Curation Watch</a></td></tr>
       <tr><td class="q">¿Se está curando mi repositorio, y quién lo hace?</td><td class="t"><a href="repo-activity.html" target="_blank" rel="noopener">Repository Activity</a></td></tr>
       <tr><td class="q">¿Nuestros metadatos son cada vez más completos con los años?</td><td class="t"><a href="repositoryHistory.html" target="_blank" rel="noopener">Repository History</a></td></tr>
+      <tr><td class="q">¿Qué ha añadido el enriquecimiento de DataCite a mis registros, y qué me queda por hacer?</td><td class="t"><a href="completeness.html?view=compare" target="_blank" rel="noopener">Completeness</a> / <a href="metadataConnectivity.html?view=compare" target="_blank" rel="noopener">Connectivity</a> → Metadata: Compare</td></tr>
     </tbody>
   </table>
 
@@ -235,6 +236,25 @@
   </ul>
   <p>También puede pegar un <b>solo DOI</b> en el campo del repositorio para examinar un único registro: útil para comprobar una corrección o para mostrar a sus colegas cómo es un registro bien formado.</p>
 
+  <h2 class="sec" id="enriched">Comparar metadatos originales y enriquecidos</h2>
+  <p>DataCite añade ahora <b>enriquecimientos</b> a muchos registros: valores emparejados por el proyecto <a href="https://www.cometadata.org/" target="_blank" rel="noopener">COMET</a> y por los propios procesos de DataCite — ROR para las afiliaciones de creadores y colaboradores, identificadores ROR para los financiadores, tipos de recurso más específicos y, en unos pocos repositorios, enlaces de citas. Se guardan como una <b>capa aparte</b>: el registro que usted depositó no cambia, y la versión enriquecida es la que cada vez más ven los recolectores como OpenAlex. Completeness y Connectivity le permiten medir ambas.</p>
+  <p>Las dos herramientas tienen un selector <b>Metadata</b> en la barra de búsqueda con tres opciones:</p>
+  <ul>
+    <li><b>Original</b> — los metadatos tal como se depositaron. Es la opción por defecto y a la que se refieren todas las demás cifras de esta guía.</li>
+    <li><b>Enriched</b> — la misma muestra con los enriquecimientos de DataCite aplicados.</li>
+    <li><b>Compare</b> — ambas a la vez. Cada puntuación muestra original → enriquecido y la ganancia, los gráficos de radar dibujan el perfil enriquecido como un polígono discontinuo, y Connectivity dibuja una barra <b>ORIGINAL</b> y otra <b>ENRICHED</b> para cada pregunta.</li>
+  </ul>
+  <p>Elija <b>Compare</b>, pulse <b>Explore</b> y empiece por la línea situada encima de los resultados.</p>
+  <div class="look"><b>Lo que verá:</b> algo como <em>412 of 500 records have enrichment records · all applied · changed: creators (380), funders (210)</em>. Los recuentos tras <b>changed:</b> indican qué elementos tocaron los enriquecimientos: la razón por la que una puntuación se movió o no. Haga clic en el enlace para abrir <b>What the enrichments changed</b>: cada cambio como elemento · nombre · original → nuevo · recuento · registros, con un botón <b>CSV</b>. En Connectivity, los desgloses marcan los identificadores que solo existen en la vista enriquecida, y <b>Find RORs</b> / <b>Find ORCIDs</b> solo envían lo que sigue sin identificar después del enriquecimiento.</div>
+  <p>Qué hacer con ello:</p>
+  <ul>
+    <li><b>Devuelva los identificadores a su origen.</b> El enriquecimiento vive en la vista de DataCite, no en sus registros ni en su repositorio. El CSV de <b>What the enrichments changed</b> es una lista ya hecha de los ROR que DataCite emparejó con sus cadenas de afiliación y financiador — a menudo un puñado de organizaciones cubre la mayoría de sus registros —, así que copiarlos en sus metadatos de origen suele ser un trabajo pequeño con un efecto grande.</li>
+    <li><b>Compruébelos antes.</b> Los enriquecimientos son emparejamientos, no hechos. Lea cada nombre ROR frente a su propia cadena de afiliación antes de adoptarlo; un emparejamiento erróneo es más fácil de detectar aquí que después de propagarse.</li>
+    <li><b>Mire lo que el enriquecimiento <em>no</em> arregló.</b> Todo lo que siga en rojo en la barra ENRICHED — ORCID ausentes, afiliaciones que nunca se introdujeron, editores sin ROR — le corresponde a usted, y los logros rápidos y los recuperadores funcionan sobre la vista enriquecida exactamente igual que antes.</li>
+  </ul>
+  <div class="note"><b>Dos cosas que conviene recordar.</b> Use una <b>muestra aleatoria</b>: DataCite lista un repositorio de más a menos recientemente actualizado, y los registros que usted acaba de volver a guardar aún no llevan registros de enriquecimiento, de modo que una muestra secuencial de un repositorio activo puede parecer no enriquecida. Y mantenga su línea base en <b>Original</b>: los informes anotan qué vista midieron, y una ejecución en Compare escribe las dos filas en el resumen CSV, así que las cifras de vistas distintas nunca se mezclan. La página <a href="enrichedMetadata.html" target="_blank" rel="noopener">Enriched metadata</a> (EN) recoge todas las salvedades y los enriquecimientos vistos hasta ahora.</div>
+  <a class="try" href="completeness.html?client=caltech.hte&amp;max=500&amp;random=1&amp;view=compare" target="_blank" rel="noopener">Pruebe Compare con un repositorio totalmente enriquecido →</a>
+
   <h2 class="sec">Palabras que verá</h2>
   <table class="g">
     <thead><tr><th>Término</th><th>Qué significa aquí</th></tr></thead>
@@ -247,6 +267,7 @@
       <tr><td class="term">Logro rápido</td><td>Una entidad que ya tiene identificador en algunos registros pero no en otros. Cópielo a los demás: no hace falta buscar nada. (<em>Quick win</em> en la interfaz.)</td></tr>
       <tr><td class="term">Recuración</td><td>Metadatos mejorados <em>después</em> de que el DOI se registrara por primera vez: la señal de un repositorio mantenido activamente. (<em>Re-curation</em> en la interfaz.)</td></tr>
       <tr><td class="term">ORCID / ROR</td><td>Identificadores persistentes para personas (ORCID) y organizaciones (ROR). Son lo que convierte un nombre en una conexión.</td></tr>
+      <tr><td class="term">Enriquecimiento</td><td>Un valor que DataCite añadió a <em>su vista</em> de su registro — normalmente un ROR para una afiliación o un financiador — sin cambiar lo que usted depositó. Lo muestra el selector <b>Metadata</b> (Original / Enriched / Compare). (<em>Enrichment</em> en la interfaz.)</td></tr>
     </tbody>
   </table>
 
@@ -255,6 +276,7 @@
     <li><a href="index.es.html" target="_blank" rel="noopener">Todas las herramientas</a> — el resumen del conjunto en una sola página.</li>
     <li><a href="useCases.html" target="_blank" rel="noopener">Use Cases</a> (EN) — todos los conceptos que se puntúan y el campo de DataCite al que corresponden.</li>
     <li><a href="connectivityAbout.html" target="_blank" rel="noopener">Connectivity concepts</a> (EN) — la idea detrás de la conectividad, con figuras.</li>
+    <li><a href="enrichedMetadata.html" target="_blank" rel="noopener">Enriched metadata</a> (EN) — qué muestra la vista Original / Enriched / Compare y sus salvedades.</li>
     <li><a href="tips.es.html">Consejos de Metadatos</a> — los consejos breves que muestran las herramientas mientras trabajan.</li>
     <li><a href="https://github.com/Metadata-Game-Changers/recuration-watch/issues/new/choose" target="_blank" rel="noopener">Cuéntenos qué le resulta confuso</a> — nos resulta muy útil.</li>
   </ul>

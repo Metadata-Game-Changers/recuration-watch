@@ -189,6 +189,15 @@
     <div class="look"><b>Terminará con:</b> un ciclo anual repetible: medir → encontrar → aprender → celebrar → reducir → difundir.</div>
   </div></div>
 
+  <h2 class="sec" id="enriched">Metadatos enriquecidos: un segundo tipo de punto brillante</h2>
+  <p>DataCite aplica ahora <b>enriquecimientos</b> a su vista de muchos registros — ROR para afiliaciones y financiadores, tipos de recurso más específicos, algunos enlaces de citas — sin cambiar lo que el miembro depositó. Para un consorcio esto crea una distinción que merece medirse: los identificadores que un miembro <em>puso</em> y los que DataCite <em>emparejó por él</em>. Tanto Completeness como Connectivity tienen un selector <b>Metadata</b> (Original / Enriched / Compare); la <a href="guide.es.html#enriched">Guía para Repositorios</a> explica la vista en sí.</p>
+  <ul>
+    <li><b>Línea base en Original.</b> Su tabla de puntuaciones (paso 2) mide la práctica, y la práctica es lo que pide a los miembros que adopten. El enriquecimiento eleva las cifras enriquecidas de un miembro sin que nadie en el miembro haga nada, así que una línea base enriquecida ocultaría justo los puntos brillantes que busca. Los informes y el resumen CSV anotan qué vista midieron.</li>
+    <li><b>Después ejecute Compare — con la lista corta y con los rezagados.</b> Un miembro cuyas barras ORIGINAL y ENRICHED están ambas en verde depositó los identificadores por sí mismo: un punto brillante de práctica. Un miembro que pasa de rojo a verde es uno cuyas cadenas DataCite pudo emparejar, y el CSV de <b>What the enrichments changed</b> es su lista ya hecha para devolverlos a su origen: a menudo un puñado de ROR cubre la mayoría de sus registros. Un miembro que sigue en rojo tras el enriquecimiento tiene cadenas que DataCite no pudo emparejar, o ninguna; ahí entran los recuperadores y los logros rápidos.</li>
+    <li><b>Convierta la devolución en la tarea inicial.</b> «Copie en sus registros los ROR que DataCite ya emparejó» es un primer paso más pequeño que cualquier búsqueda: los identificadores se conocen, pueden comprobarse frente a las propias cadenas del miembro y se exportan como CSV. Encaja exactamente en el paso 6.</li>
+    <li><b>Diga qué vista presenta.</b> Una curva enriquecida y una original cuentan historias distintas. Etiquete cada gráfico e informe con la vista de la que procede, y nunca compare el Original de un miembro con el Enriched de otro.</li>
+  </ul>
+
   <h2 class="sec">¿Qué herramienta para cada pregunta sobre el cambio?</h2>
   <table class="g">
     <thead><tr><th>Pregunta sobre el cambio</th><th>Herramienta</th></tr></thead>
@@ -198,6 +207,7 @@
       <tr><td class="q">¿Mejoraron o ya empezaron fuertes?</td><td class="t"><a href="repositoryHistory.html" target="_blank" rel="noopener">Repository History</a></td></tr>
       <tr><td class="q">¿Qué cambiaron exactamente, y cuándo?</td><td class="t"><a href="recurationWatch.html" target="_blank" rel="noopener">Re-Curation Watch</a></td></tr>
       <tr><td class="q">¿Es una práctica sostenida o una limpieza puntual?</td><td class="t"><a href="repo-activity.html" target="_blank" rel="noopener">Repository Activity</a></td></tr>
+      <tr><td class="q">¿Cuánta de la conectividad de un miembro la depositó él mismo, y cuánta la emparejó DataCite?</td><td class="t"><a href="completeness.html?view=compare" target="_blank" rel="noopener">Completeness</a> / <a href="metadataConnectivity.html?view=compare" target="_blank" rel="noopener">Connectivity</a> → Metadata: Compare</td></tr>
       <tr><td class="q">¿Cuál es la primera tarea concreta para un miembro que quiere empezar?</td><td class="t"><a href="metadataConnectivity.html" target="_blank" rel="noopener">Connectivity</a> → <a href="rorRetriever.html" target="_blank" rel="noopener">ROR</a> / <a href="orcidRetriever.html" target="_blank" rel="noopener">ORCID</a> Retrievers</td></tr>
     </tbody>
   </table>
@@ -209,6 +219,7 @@
     <li><b>La completitud mide presencia, no calidad.</b> Un concepto al 100 % significa que el campo está en todos los registros: un punto de partida necesario, no una meta.</li>
     <li><b>Mantenga constante la configuración de muestreo.</b> El mismo <em>Max</em> y el muestreo aleatorio activado, para cada miembro y cada nueva medición; de lo contrario, los cambios interanuales pueden ser ruido del muestreo.</li>
     <li><b>El historial es una vista por cohortes.</b> Repository History puntúa los registros <em>tal como están hoy</em>, agrupados por el año en que se registraron, de modo que la recuración también eleva los años pasados. Para este trabajo es una ventaja (muestra que la curación alcanza al pasado), pero aclárelo cuando presente las curvas.</li>
+    <li><b>El enriquecimiento es la vista de DataCite, no el registro del miembro.</b> Mida la práctica en <em>Original</em>, mida la oportunidad en <em>Compare</em>, y etiquete cuál de las dos es cada cifra.</li>
   </ul>
 
   <h2 class="sec">A dónde ir después</h2>
