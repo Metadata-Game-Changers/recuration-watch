@@ -566,7 +566,7 @@ function renderSelection(clientId, meta, recordCount, random, repoTotal, resourc
       if (enrichedCount != null) bits.push(`${enrichedCount.toLocaleString()} of ${recordCount.toLocaleString()} record${recordCount===1?'':'s'} ${recordCount===1?'has':'have'} enrichment records`);
       if (changedCount != null) bits.push(changedCount === enrichedCount
         ? `all applied`
-        : `${changedCount.toLocaleString()} actually changed by them${changedCount < (enrichedCount || 0) ? ' (DataCite skips an enrichment once the record has been edited after it was made)' : ''}`);
+        : `${changedCount.toLocaleString()} actually changed by them${changedCount < (enrichedCount || 0) ? ' (DataCite stops applying an enrichment once the depositor changes the field it targeted)' : ''}`);
       const ft = changedFieldsText(changedFields);
       // what the enrichments touched — explains an unchanged score; click for every change (element · original · new · count)
       if (ft) bits.push({ html: `<a href="#" id="enr-open" title="Show every change the enrichments made: element · original · new · count">changed: ${escHtml(ft)} ↗</a>` });
@@ -595,6 +595,7 @@ const countEnriched = recs => recs.reduce((n, r) => n + ((r.relationships && r.r
 // DOI is dropped from identifiers[], language is reduced to its two-letter code (eng → en), and a
 // missing schemaVersion is filled in.
 const COORD_KEY = /(Latitude|Longitude)$/;
+const COUNTER_KEY = new Set(['citationCount','referenceCount','viewCount','downloadCount','partCount','partOfCount','versionCount','versionOfCount','citationsOverTime','viewsOverTime','downloadsOverTime']);   // computed by DataCite, not deposited
 const LANG_2 = { eng:'en', deu:'de', ger:'de', fra:'fr', fre:'fr', spa:'es', ita:'it', por:'pt', nld:'nl', dut:'nl', rus:'ru',
   zho:'zh', chi:'zh', jpn:'ja', ara:'ar', pol:'pl', swe:'sv', nor:'no', nob:'nb', nno:'nn', dan:'da', fin:'fi', ces:'cs', cze:'cs',
   hun:'hu', tur:'tr', ukr:'uk', ell:'el', gre:'el', kor:'ko', cat:'ca', heb:'he', ron:'ro', rum:'ro', slk:'sk', slo:'sk', hrv:'hr',
@@ -607,7 +608,7 @@ function canonAttrs(x, key){
     const o = {};
     const selfDoi = typeof x.doi === 'string' ? x.doi.toLowerCase() : null;
     for (const k of Object.keys(x).sort()){
-      if (k === 'contentUrl' || k === 'schemaVersion' || k === 'xml') continue;   // schemaVersion: null in the original, filled in by the enriched view; xml: the whole record re-serialized (single-DOI fetches carry it), so it would only duplicate every other change
+      if (k === 'contentUrl' || k === 'schemaVersion' || k === 'xml' || COUNTER_KEY.has(k)) continue;   // schemaVersion: null in the original, filled in by the enriched view; xml: the whole record re-serialized (single-DOI fetches carry it), so it would only duplicate every other change; counters: DataCite's own usage/citation tallies, which can tick between the two fetches
       let v = x[k];
       if (k === 'identifiers' && selfDoi && Array.isArray(v))
         v = v.filter(id => !(id && id.identifierType === 'DOI' && String(id.identifier || '').toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, '') === selfDoi));
