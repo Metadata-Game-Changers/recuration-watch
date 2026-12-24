@@ -220,8 +220,10 @@
       view can change a record's <code>resourceTypeGeneral</code>, so a resource-type filter may select slightly
       different records in the two views. The enriched view also re-serializes the record, which changes a few
       things that are not enrichments — coordinates become numbers, the record's own DOI leaves the identifiers
-      list, a three-letter language code becomes two letters, a missing schema version is filled in — and the
-      tools' change summary and pop-up ignore those differences. The Crossref tools have no enriched view: Crossref
+      list, a three-letter language code becomes two letters, a missing schema version is filled in, the embedded XML
+      serialization changes along with the record — and the tools' change summary and pop-up ignore those differences.
+      For related identifiers, which have no name of their own, the pop-up's Name column holds the DOI of the record that
+      received them, so a citation-insert row reads as "this record gained n citations". The Crossref tools have no enriched view: Crossref
       does not offer one.</p>
   </div>
 

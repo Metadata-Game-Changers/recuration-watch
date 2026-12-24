@@ -607,7 +607,7 @@ function canonAttrs(x, key){
     const o = {};
     const selfDoi = typeof x.doi === 'string' ? x.doi.toLowerCase() : null;
     for (const k of Object.keys(x).sort()){
-      if (k === 'contentUrl' || k === 'schemaVersion') continue;   // schemaVersion: null in the original, filled in by the enriched view
+      if (k === 'contentUrl' || k === 'schemaVersion' || k === 'xml') continue;   // schemaVersion: null in the original, filled in by the enriched view; xml: the whole record re-serialized (single-DOI fetches carry it), so it would only duplicate every other change
       let v = x[k];
       if (k === 'identifiers' && selfDoi && Array.isArray(v))
         v = v.filter(id => !(id && id.identifierType === 'DOI' && String(id.identifier || '').toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, '') === selfDoi));
@@ -673,9 +673,12 @@ function enrichmentDiff(records, enrichedRecords){
     }
     const fa = leaf(a), fb = leaf(b);
     if (fa === fb) return;
-    const key = path + '\u0000' + name + '\u0000' + fa + '\u0000' + fb;
+    // related identifiers have no enclosing name, so name the RECORD that received them: one row per
+    // receiving DOI, and its Count is how many relations that DOI gained (e.g. citation inserts)
+    const nm = name || (/^relatedIdentifiers\b/.test(path) ? id : '');
+    const key = path + '\u0000' + nm + '\u0000' + fa + '\u0000' + fb;
     let r = rows.get(key);
-    if (!r){ r = { element: path, name, from: fa, to: fb, n: 0, docs: new Set() }; rows.set(key, r); }
+    if (!r){ r = { element: path, name: nm, nameIsDoi: !name && nm === id, from: fa, to: fb, n: 0, docs: new Set() }; rows.set(key, r); }
     r.n++; r.docs.add(id);
   }
   for (let i = 0; i < records.length; i++){
@@ -712,10 +715,10 @@ function openEnrichmentDetail(){
     for (const g of [...groups.values()].sort((a, b) => b.n - a.n)){
       html += `<tr class="enr-group"><td colspan="6">${escHtml(label(g.element))}<code>${escHtml(g.element)}</code> · ${g.n.toLocaleString()} change${g.n === 1 ? '' : 's'} in ${g.docs.size.toLocaleString()} record${g.docs.size === 1 ? '' : 's'}</td></tr>`;
       for (const r of g.rows.slice().sort((a, b) => b.n - a.n))
-        html += `<tr><td></td><td>${r.name ? escHtml(r.name) : '<span class="enr-none">—</span>'}</td><td>${val(r.from)}</td><td>${val(r.to)}</td><td class="num">${r.n.toLocaleString()}</td><td class="num">${r.docs.size.toLocaleString()}</td></tr>`;
+        html += `<tr><td></td><td>${r.name ? (r.nameIsDoi ? `<a href="?doi=${encodeURIComponent(r.name)}&view=compare" target="_blank" rel="noopener" title="Open this record in the Compare view">${escHtml(r.name)}</a>` : escHtml(r.name)) : '<span class="enr-none">—</span>'}</td><td>${val(r.from)}</td><td>${val(r.to)}</td><td class="num">${r.n.toLocaleString()}</td><td class="num">${r.docs.size.toLocaleString()}</td></tr>`;
     }
     html += '</tbody></table>'
-      + '<p style="font-size:.72rem;color:var(--muted);margin:.7rem 0 0">Name = the affiliation, funder, or person the change belongs to, as written in the record; Count = occurrences of this exact change in the sample (a record can hold several, one per creator or funder); Records = records it occurs in. '
+      + '<p style="font-size:.72rem;color:var(--muted);margin:.7rem 0 0">Name = the affiliation, funder, or person the change belongs to, as written in the record — or, for related identifiers, the DOI of the record that received them; Count = occurrences of this exact change in the sample (a record can hold several, one per creator or funder); Records = records it occurs in. '
       + 'An empty Original means the enrichment added a value that was not there. <a href="enrichedMetadata.html" target="_blank" rel="noopener" style="color:var(--accent)">About enriched metadata ↗</a></p>';
   }
   $('enr-body').innerHTML = html;

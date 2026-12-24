@@ -172,7 +172,8 @@ Example repository to test with: client ID `sjyq.oozvia` (Metadata Game Changers
   scores both, and shows original → enriched + gain everywhere (chips, table, dashed radar
   polygon, reports). The selection strip's "changed: resource type (n)" link opens the
   enrichment-detail modal (`enrichmentDiff`: leaf-level diff of original vs enriched attributes,
-  arrays aligned by index → element · name · original · new · count · records; same code in
+  arrays aligned by index → element · name · original · new · count · records; related-identifier rows have no
+  enclosing name, so their name is the receiving record's DOI, linked to `?doi=…&view=compare`; same code in
   Connectivity). Both diff through `canonAttrs`, which cancels the enriched view's re-serialization
   quirks (coordinate strings → numbers, self-DOI dropped from `identifiers`, language eng → en,
   `schemaVersion` filled in, `contentUrl` null vs []) — extend it if a new non-enrichment
