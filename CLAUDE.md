@@ -176,8 +176,8 @@ Example repository to test with: client ID `sjyq.oozvia` (Metadata Game Changers
   enclosing name, so their name is the receiving record's DOI, linked to `?doi=…&view=compare`; same code in
   Connectivity). Both diff through `canonAttrs`, which cancels the enriched view's re-serialization
   quirks (coordinate strings → numbers, self-DOI dropped from `identifiers`, language eng → en,
-  `schemaVersion` filled in, `contentUrl` null vs []) — extend it if a new non-enrichment
-  difference shows up. Reports carry `metadataView`; the CSV summary writes two rows in Compare.
+  `schemaVersion` filled in, `contentUrl` null vs [], the `xml` serialization, DataCite's citation/usage counters) —
+  extend it if a new non-enrichment difference shows up. Reports carry `metadataView`; the CSV summary writes two rows in Compare.
   Random sampling fires multiple draws and dedups by DOI id; it falls back to deterministic
   most-recent fetch when the matching total ≤ Max.
 - Reports: JSON (mirrors `FAIR_spirals.json` structure + run stats) and self-contained HTML
